@@ -1,0 +1,1650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Brew — Menu System</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<!-- ══ FIREBASE SDKs ══ -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getDatabase, ref, set, get, onValue, push, update, remove }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+// ─────────────────────────────────────────────────
+//  🔧 PASTE YOUR FIREBASE CONFIG HERE
+//  (Firebase Console → Project Settings → Your apps → SDK setup)
+// ─────────────────────────────────────────────────
+const firebaseConfig = {
+  apiKey:            "YOUR_API_KEY",
+  authDomain:        "YOUR_PROJECT.firebaseapp.com",
+  databaseURL:       "https://YOUR_PROJECT-default-rtdb.firebaseio.com",
+  projectId:         "YOUR_PROJECT",
+  storageBucket:     "YOUR_PROJECT.firebasestorage.app",
+  messagingSenderId: "YOUR_SENDER_ID",
+  appId:             "YOUR_APP_ID"
+};
+// ─────────────────────────────────────────────────
+
+const app  = initializeApp(firebaseConfig);
+const db   = getDatabase(app);
+window._db = db;
+window._ref    = ref;
+window._set    = set;
+window._get    = get;
+window._onValue= onValue;
+window._push   = push;
+window._update = update;
+window._remove = remove;
+window._fbReady= true;
+window.dispatchEvent(new Event('fbReady'));
+</script>
+
+<style>
+:root{
+  --bg:#f7f4ef;--bg2:#fff;--text:#1a1a18;--text2:#6b6b67;--text3:#a8a8a4;
+  --accent:#2c2c28;--accent2:#8b7355;--border:#e2dfd8;--card:#fff;
+  --danger:#c0392b;--success:#1e8a4a;--warning:#d97706;--info:#1565c0;
+  --badge-bg:#f0ece4;
+  --r:14px;--rs:9px;--rx:6px;
+  --sh:0 1px 3px rgba(0,0,0,.06),0 4px 16px rgba(0,0,0,.05);
+  --sh-lg:0 8px 40px rgba(0,0,0,.13);
+  --fn:'DM Sans',sans-serif;--sf:'DM Serif Display',serif;
+  --tr:.18s cubic-bezier(.4,0,.2,1);
+  --sw:248px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--fn);background:var(--bg);color:var(--text);min-height:100vh;-webkit-font-smoothing:antialiased}
+::-webkit-scrollbar{width:4px;height:4px}::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+h1,h2,h3{font-family:var(--sf);font-weight:400}
+
+/* ── BUTTONS ── */
+.btn{display:inline-flex;align-items:center;gap:7px;padding:9px 20px;border-radius:var(--rs);font-family:var(--fn);font-size:13px;font-weight:500;cursor:pointer;transition:all var(--tr);border:1.5px solid transparent;line-height:1;white-space:nowrap}
+.btn-primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn-primary:hover{background:#3d3d38;transform:translateY(-1px);box-shadow:0 4px 12px rgba(44,44,40,.25)}
+.btn-outline{background:transparent;color:var(--text);border-color:var(--border)}
+.btn-outline:hover{border-color:var(--accent);background:var(--badge-bg)}
+.btn-ghost{background:transparent;color:var(--text2);border-color:transparent}
+.btn-ghost:hover{background:var(--badge-bg);color:var(--text)}
+.btn-danger{background:var(--danger);color:#fff;border-color:var(--danger)}
+.btn-success{background:var(--success);color:#fff;border-color:var(--success)}
+.btn-warn{background:var(--warning);color:#fff;border-color:var(--warning)}
+.btn-sm{padding:6px 14px;font-size:12px}.btn-xs{padding:4px 10px;font-size:11px}
+.btn-icon{width:34px;height:34px;padding:0;border-radius:var(--rx);background:var(--badge-bg);border:1px solid var(--border);cursor:pointer;color:var(--text2);font-size:15px;display:inline-flex;align-items:center;justify-content:center;transition:all var(--tr);font-family:var(--fn)}
+.btn-icon:hover{background:var(--border)}.btn-icon.d:hover{background:#fdecea;color:var(--danger)}
+
+/* ── INPUTS ── */
+input:not([type=color]):not([type=checkbox]):not([type=radio]),select,textarea{width:100%;padding:10px 14px;border:1.5px solid var(--border);border-radius:var(--rs);font-family:var(--fn);font-size:13px;background:var(--bg2);color:var(--text);outline:none;transition:border var(--tr);line-height:1.4}
+input:not([type=color]):not([type=checkbox]):not([type=radio]):focus,select:focus,textarea:focus{border-color:var(--accent2);box-shadow:0 0 0 3px rgba(139,115,85,.1)}
+label{font-size:12px;font-weight:600;color:var(--text2);margin-bottom:5px;display:block;letter-spacing:.2px}
+.fg{margin-bottom:16px}
+.fr{display:grid;gap:12px}.fr.c2{grid-template-columns:1fr 1fr}.fr.c3{grid-template-columns:1fr 1fr 1fr}.fr.c4{grid-template-columns:1fr 1fr 1fr 1fr}
+
+/* ── BADGES ── */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;letter-spacing:.2px}
+.bw{background:#fef3e2;color:#92400e}.bg{background:#d1fae5;color:#065f46}
+.br{background:#fee2e2;color:#991b1b}.bb{background:#dbeafe;color:#1e40af}
+.bgr{background:var(--badge-bg);color:var(--text2)}.bp{background:#ede9fe;color:#5b21b6}
+
+/* ── CARD ── */
+.card{background:var(--card);border-radius:var(--r);border:1px solid var(--border);overflow:hidden}
+.card-hd{padding:16px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.card-hd h3{font-size:14px;font-weight:600;font-family:var(--fn)}
+.card-body{padding:20px 22px}
+.divider{height:1px;background:var(--border);margin:18px 0}
+
+/* ── MODAL ── */
+.mo{position:fixed;inset:0;background:rgba(15,15,12,.5);backdrop-filter:blur(4px);z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px;opacity:0;pointer-events:none;transition:opacity .22s}
+.mo.open{opacity:1;pointer-events:all}
+.mo-box{background:var(--bg2);border-radius:var(--r);width:100%;max-width:540px;max-height:92vh;overflow-y:auto;transform:translateY(16px) scale(.98);transition:transform .22s;box-shadow:var(--sh-lg)}
+.mo.open .mo-box{transform:none}
+.mo-hd{display:flex;justify-content:space-between;align-items:center;padding:22px 24px 0}
+.mo-title{font-family:var(--sf);font-size:20px}
+.mo-x{background:var(--badge-bg);border:none;cursor:pointer;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--text2);font-size:15px;transition:all .15s}
+.mo-x:hover{background:var(--border)}
+.mo-body{padding:18px 24px 24px}
+
+/* ── TOAST ── */
+#toast-w{position:fixed;bottom:24px;right:24px;z-index:9999;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.toast{display:flex;align-items:center;gap:10px;background:var(--accent);color:#fff;padding:12px 18px;border-radius:var(--rs);font-size:13px;font-weight:500;animation:tIn .28s ease;max-width:320px;box-shadow:var(--sh-lg);pointer-events:all}
+.toast.s{background:var(--success)}.toast.e{background:var(--danger)}.toast.w{background:var(--warning)}
+@keyframes tIn{from{opacity:0;transform:translateY(12px) scale(.95)}to{opacity:1;transform:none}}
+
+/* ── LOADING OVERLAY ── */
+#loading{position:fixed;inset:0;background:var(--bg);z-index:9998;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px}
+#loading p{font-size:14px;color:var(--text2)}.spinner{width:36px;height:36px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#fb-config-banner{background:#fff3e0;border:1.5px solid #f59e0b;border-radius:var(--rs);padding:14px 18px;margin:20px;font-size:13px;display:none}
+#fb-config-banner.show{display:block}
+
+/* ══ TOPBAR ══ */
+#topbar{position:sticky;top:0;z-index:200;background:rgba(247,244,239,.94);backdrop-filter:blur(16px);border-bottom:1px solid var(--border)}
+.tb-in{display:flex;align-items:center;justify-content:space-between;padding:0 28px;height:58px;max-width:1320px;margin:0 auto}
+.nav-logo{display:flex;align-items:center;gap:10px;cursor:pointer}
+.nl-img{width:34px;height:34px;border-radius:8px;object-fit:cover;display:none}.nl-img.show{display:block}
+.nl-txt{font-family:var(--sf);font-size:22px;color:var(--text)}
+.tb-links{display:flex;align-items:center;gap:2px}
+.tb-lnk{padding:7px 16px;border-radius:var(--rs);font-size:13px;font-weight:500;cursor:pointer;color:var(--text2);transition:all .15s;border:none;background:none;font-family:var(--fn);display:flex;align-items:center;gap:6px}
+.tb-lnk:hover,.tb-lnk.active{color:var(--text);background:var(--badge-bg)}
+.ob{background:var(--danger);color:#fff;border-radius:50%;width:18px;height:18px;font-size:10px;font-weight:800;display:none;align-items:center;justify-content:center;margin-left:-4px}.ob.show{display:flex}
+.tb-r{display:flex;align-items:center;gap:10px}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--success);display:inline-block;margin-right:4px;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:.5;transform:scale(.8)}50%{opacity:1;transform:scale(1)}}
+
+/* ══ BANNER ══ */
+#ann{background:var(--accent);color:#fff;text-align:center;padding:11px 24px;font-size:13px;font-weight:500;display:none;letter-spacing:.1px}
+#ann.show{display:block}#ann img{max-height:64px;object-fit:contain;vertical-align:middle}
+
+/* ══ HERO ══ */
+#hero{max-width:1320px;margin:0 auto;padding:36px 28px 20px}
+.hero-name{font-size:42px;line-height:1.05;margin-bottom:6px}
+.hero-tag{color:var(--text2);font-size:14px;margin-bottom:14px}
+.hero-status{display:inline-flex;align-items:center;gap:8px;font-size:13px;background:var(--card);border:1px solid var(--border);padding:6px 14px;border-radius:30px}
+.sd{width:8px;height:8px;border-radius:50%;background:var(--success);flex-shrink:0}.sd.closed{background:var(--danger)}
+
+/* ══ PAGES ══ */
+.page{display:none;max-width:1320px;margin:0 auto;padding:0 28px 64px}
+.page.active{display:block}
+#page-admin{display:none;max-width:none;padding:0}
+#page-admin.active{display:flex;min-height:calc(100vh - 58px)}
+
+/* ══ MENU ══ */
+.cat-strip{display:flex;gap:8px;flex-wrap:wrap;padding:16px 0 20px;border-bottom:1px solid var(--border);margin-bottom:24px}
+.cat-pill{padding:7px 18px;border-radius:30px;font-size:13px;font-weight:500;cursor:pointer;border:1.5px solid var(--border);background:transparent;color:var(--text2);font-family:var(--fn);transition:all .15s}
+.cat-pill:hover{border-color:var(--accent2);color:var(--accent)}.cat-pill.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px}
+.mcard{background:var(--card);border-radius:var(--r);border:1px solid var(--border);overflow:hidden;cursor:pointer;transition:all var(--tr)}
+.mcard:hover{transform:translateY(-3px);box-shadow:var(--sh-lg)}.mcard.ua{opacity:.5;pointer-events:none}
+.mci{height:154px;background:var(--badge-bg);display:flex;align-items:center;justify-content:center;font-size:44px;overflow:hidden;position:relative}
+.mci img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+.mcb{padding:14px 16px 16px}
+.mcn{font-weight:600;font-size:15px;margin-bottom:4px}
+.mcd{font-size:12px;color:var(--text2);line-height:1.55;margin-bottom:12px;min-height:36px}
+.mcf{display:flex;align-items:center;justify-content:space-between}
+.mcp{font-family:var(--sf);font-size:19px;color:var(--accent2)}
+.mc-add{width:32px;height:32px;border-radius:50%;background:var(--accent);color:#fff;border:none;cursor:pointer;font-size:20px;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.mc-add:hover{background:#3d3d38;transform:scale(1.12)}
+
+/* ══ CART ══ */
+#cart-ov{position:fixed;inset:0;background:rgba(0,0,0,.3);z-index:299;display:none}#cart-ov.open{display:block}
+#cart{position:fixed;right:0;top:0;width:360px;height:100vh;background:var(--bg2);border-left:1px solid var(--border);z-index:300;transform:translateX(100%);transition:transform .3s cubic-bezier(.4,0,.2,1);display:flex;flex-direction:column;box-shadow:var(--sh-lg)}
+#cart.open{transform:none}
+.c-hd{padding:20px 22px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.c-hd h3{font-size:17px;font-weight:600}
+.c-body{flex:1;overflow-y:auto;padding:16px 22px}
+.c-empty{text-align:center;padding:48px 0;color:var(--text3);font-size:13px}
+.c-empty span{font-size:40px;display:block;margin-bottom:10px}
+.ci{display:flex;align-items:flex-start;gap:12px;padding:14px 0;border-bottom:1px solid var(--border)}
+.ci-img{width:46px;height:46px;border-radius:8px;background:var(--badge-bg);flex-shrink:0;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:20px}
+.ci-img img{width:100%;height:100%;object-fit:cover}
+.ci-info{flex:1;min-width:0}
+.ci-n{font-size:13px;font-weight:600;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ci-a{font-size:11px;color:var(--text2);margin-bottom:6px;line-height:1.4}
+.ci-q{display:flex;align-items:center;gap:8px}
+.cqb{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--border);background:none;cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center;color:var(--text2);transition:all .12s}
+.cqb:hover{border-color:var(--accent);color:var(--accent)}
+.ci-p{font-size:13px;font-weight:700;color:var(--accent2);white-space:nowrap}
+.c-ft{padding:18px 22px;border-top:1px solid var(--border)}
+.c-rows{margin-bottom:14px}
+.c-row{display:flex;justify-content:space-between;font-size:13px;padding:3px 0}
+.c-row.tot{font-size:16px;font-weight:700;padding-top:10px;border-top:1px solid var(--border);margin-top:6px}
+.c-ttag{font-size:12px;color:var(--text2);text-align:center;margin-bottom:12px;padding:7px;background:var(--badge-bg);border-radius:var(--rx)}
+
+/* ── FABs ── */
+#fab-c{position:fixed;bottom:28px;right:28px;background:var(--accent);color:#fff;border:none;border-radius:50px;padding:14px 22px;font-size:14px;font-weight:600;cursor:pointer;z-index:198;display:none;align-items:center;gap:9px;box-shadow:0 6px 24px rgba(44,44,40,.35);transition:all var(--tr);font-family:var(--fn)}
+#fab-c:hover{transform:translateY(-2px)}.fab-c-cnt{background:#fff;color:var(--accent);border-radius:50%;width:22px;height:22px;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center}
+#fab-c.show{display:flex}
+#fab-w{position:fixed;bottom:28px;left:28px;background:var(--accent2);color:#fff;border:none;border-radius:50px;padding:13px 20px;font-size:13px;font-weight:600;cursor:pointer;z-index:198;display:none;align-items:center;gap:8px;box-shadow:0 6px 24px rgba(139,115,85,.35);transition:all var(--tr);font-family:var(--fn)}
+#fab-w:hover{transform:translateY(-2px)}.fab-w.show{display:flex}
+#fab-w.show{display:flex}
+.wpulse{width:9px;height:9px;background:#fff;border-radius:50%;animation:wp 1.8s ease-in-out infinite}
+@keyframes wp{0%,100%{opacity:.4;transform:scale(.8)}50%{opacity:1;transform:scale(1)}}
+
+/* ══ ADMIN ══ */
+.a-sb{width:var(--sw);background:var(--accent);flex-shrink:0;display:flex;flex-direction:column;min-height:calc(100vh - 58px);position:sticky;top:58px;max-height:calc(100vh - 58px);overflow-y:auto}
+.a-sb-hd{padding:22px 18px 16px;border-bottom:1px solid rgba(255,255,255,.1);margin-bottom:6px}
+.a-sb-hd p{font-family:var(--sf);font-size:18px;color:#fff;margin-bottom:2px}
+.a-sb-hd small{color:rgba(255,255,255,.45);font-size:11px}
+.a-ng{padding:0 8px;margin-bottom:4px}
+.a-nl{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:rgba(255,255,255,.3);padding:10px 10px 5px}
+.a-nb{display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;border:none;background:none;border-radius:var(--rx);cursor:pointer;font-family:var(--fn);font-size:13px;color:rgba(255,255,255,.65);transition:all .15s;text-align:left}
+.a-nb:hover{background:rgba(255,255,255,.08);color:#fff}.a-nb.active{background:rgba(255,255,255,.14);color:#fff;font-weight:600}
+.a-ni{font-size:15px;width:20px;text-align:center;flex-shrink:0}
+.a-sp{flex:1}
+.a-ct{flex:1;padding:30px;overflow-y:auto;min-width:0}
+.a-sec{display:none}.a-sec.active{display:block}
+.sec-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:26px}
+.sec-ttl{font-size:28px}.sec-sub{font-size:13px;color:var(--text2);margin-top:4px}
+
+/* ── STAT ROW ── */
+.srow{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:14px;margin-bottom:28px}
+.sc{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:18px 20px}
+.sc-l{font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.sc-v{font-family:var(--sf);font-size:30px;line-height:1}
+.sc-s{font-size:11px;color:var(--text2);margin-top:4px}
+
+/* ── DATA TABLE ── */
+.tw{overflow:auto;border-radius:var(--r);border:1px solid var(--border)}
+.dt{width:100%;border-collapse:collapse;font-size:13px;background:var(--card)}
+.dt th{text-align:left;padding:11px 16px;background:var(--badge-bg);color:var(--text2);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--border);white-space:nowrap}
+.dt td{padding:12px 16px;border-bottom:1px solid var(--border);color:var(--text);vertical-align:middle}
+.dt tr:last-child td{border-bottom:none}.dt tbody tr:hover td{background:var(--badge-bg)}
+.dt-th{width:38px;height:38px;border-radius:7px;background:var(--badge-bg);display:flex;align-items:center;justify-content:center;font-size:17px;overflow:hidden}
+.dt-th img{width:100%;height:100%;object-fit:cover}
+
+/* ── INNER TABS ── */
+.itabs{display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:24px}
+.itab{padding:10px 20px;font-size:13px;font-weight:500;cursor:pointer;color:var(--text2);border:none;background:none;font-family:var(--fn);border-bottom:2.5px solid transparent;margin-bottom:-1px;transition:all .15s}
+.itab:hover{color:var(--text)}.itab.active{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+.ipane{display:none}.ipane.active{display:block}
+
+/* ── SETTING BLOCK ── */
+.sb{background:var(--card);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin-bottom:16px}
+.sb-hd{padding:16px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px}
+.sb-icon{width:36px;height:36px;border-radius:8px;background:var(--badge-bg);display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0}
+.sb-inf p{font-size:14px;font-weight:600}.sb-inf span{font-size:12px;color:var(--text2)}
+.sb-body{padding:20px 22px}
+.srow-item{display:flex;align-items:center;justify-content:space-between;padding:13px 0;border-bottom:1px solid var(--border)}
+.srow-item:last-child{border-bottom:none;padding-bottom:0}
+.sri-inf p{font-size:13px;font-weight:500}.sri-inf span{font-size:12px;color:var(--text2);margin-top:2px;display:block}
+.toggle{position:relative;width:42px;height:24px;flex-shrink:0}
+.toggle input{opacity:0;width:0;height:0;position:absolute}
+.tg-tr{position:absolute;inset:0;background:var(--border);border-radius:12px;cursor:pointer;transition:background .2s}
+.toggle input:checked+.tg-tr{background:var(--success)}
+.tg-th{position:absolute;top:3px;left:3px;width:18px;height:18px;background:#fff;border-radius:50%;transition:transform .2s;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.toggle input:checked~.tg-th{transform:translateX(18px)}
+
+/* ── ADDON CARD ── */
+.adc{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:16px 18px;margin-bottom:12px}
+.adc-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.ad-pills{display:flex;flex-wrap:wrap;gap:6px}
+
+/* ── QR ── */
+.qr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:18px}
+.qr-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:20px;text-align:center}
+.qr-lbl{font-weight:700;font-size:14px;margin:10px 0 4px}
+.qr-url{font-size:10px;color:var(--text3);margin-bottom:14px;word-break:break-all}
+
+/* ── ITEM DETAIL ── */
+.idf-img{height:220px;background:var(--badge-bg);display:flex;align-items:center;justify-content:center;font-size:64px;overflow:hidden;position:relative;border-radius:var(--r) var(--r) 0 0}
+.idf-img img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+.ao{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border:1.5px solid var(--border);border-radius:var(--rs);margin-bottom:7px;cursor:pointer;transition:all .15s;gap:10px}
+.ao:hover{border-color:var(--accent2)}.ao.sel{border-color:var(--accent2);background:rgba(139,115,85,.06)}
+.ao-l{display:flex;align-items:center;gap:10px}
+.ao-ck{width:18px;height:18px;border-radius:50%;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;transition:all .15s;flex-shrink:0;font-size:10px}
+.ao.sel .ao-ck{background:var(--accent2);border-color:var(--accent2);color:#fff}
+.ao.sq .ao-ck{border-radius:5px}
+.ao-p{font-size:12px;font-weight:600;color:var(--accent2)}
+
+/* ══ STAFF PORTAL ══ */
+.sp-wrap{max-width:480px;margin:60px auto;padding:0 24px}
+.sp-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:32px;box-shadow:var(--sh)}
+.sp-dash{max-width:820px;margin:0 auto;padding-top:28px}
+.sp-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:24px}
+.sp-s{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:16px;text-align:center}
+.sp-sv{font-family:var(--sf);font-size:26px;line-height:1}
+.sp-sl{font-size:11px;color:var(--text2);margin-top:5px;font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+.sp-acts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:24px}
+.sp-btn{padding:16px;border-radius:var(--r);font-size:13px;font-weight:600;cursor:pointer;border:1.5px solid var(--border);background:var(--card);color:var(--text);font-family:var(--fn);transition:all .15s;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.sp-btn:hover{border-color:var(--accent);background:var(--badge-bg)}
+.sp-btn small{font-weight:400;color:var(--text2);font-size:11px}
+.sp-btn.p{background:var(--accent);color:#fff;border-color:var(--accent)}.sp-btn.p:hover{background:#3d3d38}
+.sp-btn.p small{color:rgba(255,255,255,.65)}
+.sp-btn.dng{background:var(--danger);color:#fff;border-color:var(--danger)}.sp-btn.dng small{color:rgba(255,255,255,.65)}
+
+/* ── MONTH CALENDAR ── */
+.cal-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.cal-nav{display:flex;gap:6px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-dhl{text-align:center;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);padding:6px 0}
+.cal-day{border-radius:8px;padding:6px 4px;text-align:center;min-height:52px;border:1.5px solid transparent;cursor:default;transition:all .15s;position:relative}
+.cal-day .dn{font-size:11px;font-weight:600;color:var(--text3);margin-bottom:4px}
+.cal-day .ds{font-size:10px;font-weight:700;padding:3px 4px;border-radius:5px;display:inline-block}
+.cal-day.work{background:#f0fdf4;border-color:#bbf7d0}.cal-day.work .ds{background:#d1fae5;color:#065f46}
+.cal-day.off{background:var(--badge-bg)}.cal-day.off .ds{background:var(--border);color:var(--text2)}
+.cal-day.leave{background:#fffbeb;border-color:#fde68a}.cal-day.leave .ds{background:#fef3e2;color:#92400e}
+.cal-day.today{border-color:var(--accent2)!important}.cal-day.today .dn{color:var(--accent2);font-weight:800}
+.cal-day.checkin-done{}.cal-day .ci-dot{width:6px;height:6px;border-radius:50%;background:var(--success);position:absolute;top:4px;right:4px}
+.cal-day.late-mark .ci-dot{background:var(--warning)}
+
+/* ── LEAVE ADMIN ── */
+.leave-row{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--border);font-size:13px}
+.leave-row:last-child{border-bottom:none}
+
+/* ── STAFF ADM CARD ── */
+.sadc{background:var(--card);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin-bottom:14px}
+.sadc-hd{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--border)}
+.sadc-stats{display:grid;grid-template-columns:repeat(5,1fr);border-bottom:1px solid var(--border)}
+.sadc-stat{padding:12px 14px;text-align:center;border-right:1px solid var(--border)}
+.sadc-stat:last-child{border-right:none}
+.sadc-sv{font-family:var(--sf);font-size:18px;margin-bottom:3px}
+.sadc-sl{font-size:10px;color:var(--text2);font-weight:600;text-transform:uppercase;letter-spacing:.3px}
+
+/* ── COLOR GRID ── */
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.ci-c{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--card);border:1px solid var(--border);border-radius:var(--rs)}
+.ci-sw{width:40px;height:40px;border-radius:8px;border:2px solid var(--border);cursor:pointer;overflow:hidden;flex-shrink:0}
+.ci-sw input{width:100%;height:100%;border:none;padding:0;cursor:pointer;background:none}
+.ci-inf p{font-size:12px;font-weight:600;margin-bottom:2px}
+.ci-inf span{font-size:11px;color:var(--text3)}
+
+/* ── TG STEPS ── */
+.tg-step{display:flex;gap:14px;margin-bottom:20px;padding-bottom:20px;border-bottom:1px solid var(--border)}
+.tg-step:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0}
+.tg-num{width:32px;height:32px;border-radius:50%;background:var(--accent);color:#fff;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px}
+.tg-inf p{font-size:13px;font-weight:600;margin-bottom:4px}
+.tg-inf span{font-size:12px;color:var(--text2);line-height:1.6}
+.code{background:var(--badge-bg);border:1px solid var(--border);padding:2px 8px;border-radius:5px;font-family:monospace;font-size:12px;color:var(--accent)}
+
+/* ── ORDERS ── */
+.ors-new{background:#fee2e2;color:#991b1b}.ors-prep{background:#fef3e2;color:#92400e}.ors-done{background:#d1fae5;color:#065f46}
+
+/* ── ROLE BADGES ── */
+.r-admin{background:#fee2e2;color:#991b1b}.r-staff{background:#dbeafe;color:#1e40af}
+.r-viewer{background:#d1fae5;color:#065f46}.r-customer{background:var(--badge-bg);color:var(--text2)}
+
+/* ── SHIFT BADGE ── */
+.shift-a{background:#e0f2fe;color:#075985;border:1px solid #bae6fd}
+.shift-b{background:#fdf4ff;color:#6b21a8;border:1px solid #e9d5ff}
+
+/* RESPONSIVE */
+@media(max-width:900px){.a-sb{display:none}.a-ct{padding:18px}#page-admin.active{flex-direction:column}.mgrid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}}
+@media(max-width:600px){.tb-links{display:none}.hero-name{font-size:28px}#cart{width:100%}.sp-stats{grid-template-columns:1fr 1fr}.sp-acts{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div id="loading"><div class="spinner"></div><p>Connecting to Firebase…</p></div>
+
+<!-- FIREBASE CONFIG WARNING -->
+<div id="fb-config-banner">
+  ⚠️ <strong>Firebase not configured yet.</strong> Open this file, find the <code>firebaseConfig</code> section and paste your Firebase project details. Running in offline (localStorage) mode for now.
+</div>
+
+<!-- BANNER -->
+<div id="ann"><span id="ann-txt"></span><img id="ann-img" src="" style="display:none"></div>
+
+<!-- TOPBAR -->
+<nav id="topbar">
+  <div class="tb-in">
+    <div class="nav-logo" onclick="goPage('menu')">
+      <img id="nl-img" class="nl-img" src="" alt="">
+      <span class="nl-txt" id="nl-txt">Brew</span>
+    </div>
+    <div class="tb-links">
+      <button class="tb-lnk active" id="tl-menu" onclick="goPage('menu')">Menu</button>
+      <button class="tb-lnk" id="tl-orders" onclick="goPage('orders')">Orders <span class="ob" id="ob"></span></button>
+      <button class="tb-lnk" id="tl-staff" onclick="goPage('staff')">Staff Portal</button>
+    </div>
+    <div class="tb-r">
+      <div id="tbl-tag" style="display:none" class="badge bw">Table <span id="tbl-num"></span></div>
+      <span id="live-ind" style="font-size:11px;color:var(--success);display:none"><span class="live-dot"></span>Live</span>
+      <button class="btn btn-outline btn-sm" id="btn-login" onclick="openM('m-login')">Login</button>
+      <button class="btn btn-ghost btn-sm" id="btn-logout" style="display:none" onclick="doLogout()">Logout</button>
+      <button class="btn btn-primary btn-sm" id="btn-adm" style="display:none" onclick="goPage('admin')">⚙ Admin</button>
+    </div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div id="hero">
+  <h1 class="hero-name" id="h-name">Brew</h1>
+  <p class="hero-tag" id="h-tag"></p>
+  <div class="hero-status"><span class="sd" id="h-dot"></span><span id="h-hrs">Open</span></div>
+</div>
+
+<!-- ══ PAGES ══ -->
+<!-- MENU -->
+<div class="page active" id="page-menu">
+  <div class="cat-strip" id="cat-strip"></div>
+  <div class="mgrid" id="mgrid"></div>
+</div>
+
+<!-- ORDERS -->
+<div class="page" id="page-orders">
+  <div class="sec-hd" style="margin-bottom:20px">
+    <div><h2 class="sec-ttl" style="font-size:28px">Orders</h2><p class="sec-sub">Live order tracking</p></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn btn-outline btn-sm" onclick="fOrders('all')">All</button>
+      <button class="btn btn-outline btn-sm" onclick="fOrders('New')">New</button>
+      <button class="btn btn-outline btn-sm" onclick="fOrders('Preparing')">Preparing</button>
+      <button class="btn btn-outline btn-sm" onclick="fOrders('Done')">Done</button>
+    </div>
+  </div>
+  <div class="tw">
+    <table class="dt"><thead><tr><th>Time</th><th>Table</th><th>Items</th><th>Notes</th><th>Total</th><th>Status</th><th>Action</th></tr></thead>
+    <tbody id="o-tbody"></tbody></table>
+  </div>
+</div>
+
+<!-- STAFF PORTAL -->
+<div class="page" id="page-staff">
+  <div id="sp-login">
+    <div class="sp-wrap">
+      <div class="sp-card">
+        <h2 style="font-size:22px;margin-bottom:4px">Staff Portal</h2>
+        <p style="font-size:13px;color:var(--text2);margin-bottom:22px">Sign in to manage attendance &amp; schedule.</p>
+        <div class="fg"><label>Username</label><input id="sp-u" placeholder="Enter username"></div>
+        <div class="fg"><label>Password</label><input type="password" id="sp-p" placeholder="Enter password" onkeydown="if(event.key==='Enter')sLogin()"></div>
+        <button class="btn btn-primary" style="width:100%;justify-content:center" onclick="sLogin()">Sign In</button>
+      </div>
+    </div>
+  </div>
+  <div id="sp-dash" style="display:none">
+    <div class="sp-dash">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+        <div><h2 style="font-family:var(--sf);font-size:22px" id="sp-welcome">Welcome!</h2><p style="font-size:13px;color:var(--text2);margin-top:2px" id="sp-meta"></p></div>
+        <button class="btn btn-outline btn-sm" onclick="sLogout()">Sign Out</button>
+      </div>
+      <div class="sp-stats">
+        <div class="sp-s"><div class="sp-sv" id="ss-days">0</div><div class="sp-sl">Days Worked</div></div>
+        <div class="sp-s"><div class="sp-sv" id="ss-net" style="color:var(--success)">$0</div><div class="sp-sl">Net Salary</div></div>
+        <div class="sp-s"><div class="sp-sv" id="ss-ot">0h</div><div class="sp-sl">Overtime</div></div>
+        <div class="sp-s"><div class="sp-sv" id="ss-late">0</div><div class="sp-sl">Late Check-ins</div></div>
+        <div class="sp-s"><div class="sp-sv" id="ss-deduct" style="color:var(--danger)">$0</div><div class="sp-sl">Deductions</div></div>
+        <div class="sp-s"><div class="sp-sv" id="ss-base">$0</div><div class="sp-sl">Base Pay</div></div>
+      </div>
+      <div class="sp-acts">
+        <button class="sp-btn p" onclick="staffCheckIn()">📍 Check In<small>Verifies GPS · 10–30m from shop</small></button>
+        <button class="sp-btn dng" onclick="staffCheckOut()">🚪 Check Out<small>Records your checkout time</small></button>
+        <button class="sp-btn" onclick="openM('m-leave')">📋 Request Leave<small>Submit sick / annual / personal</small></button>
+        <button class="sp-btn" onclick="openM('m-sched')">📅 Monthly Schedule<small>View full month calendar</small></button>
+      </div>
+      <!-- CALENDAR -->
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-hd">
+          <h3 id="cal-month-lbl">Monthly Schedule</h3>
+          <div class="cal-nav">
+            <button class="btn-icon" onclick="calNav(-1)">‹</button>
+            <button class="btn-icon" onclick="calNav(1)">›</button>
+          </div>
+        </div>
+        <div class="card-body"><div id="cal-wrap"></div></div>
+      </div>
+      <!-- ATTENDANCE LOG -->
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-hd"><h3>Attendance Log</h3><span style="font-size:12px;color:var(--text2)">Recent entries</span></div>
+        <div id="sp-att" style="padding:0 22px"><p style="color:var(--text3);font-size:13px;padding:16px 0">No entries yet.</p></div>
+      </div>
+      <!-- LEAVES -->
+      <div class="card">
+        <div class="card-hd"><h3>My Leave Requests</h3></div>
+        <div id="sp-leaves" style="padding:0 22px"><p style="color:var(--text3);font-size:13px;padding:16px 0">No requests.</p></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ADMIN -->
+<div class="page" id="page-admin">
+  <div class="a-sb">
+    <div class="a-sb-hd"><p id="adm-shop">Brew</p><small id="adm-role">Admin Panel</small></div>
+    <div class="a-ng"><div class="a-nl">Overview</div>
+      <button class="a-nb active" onclick="aSection('dash',this)"><span class="a-ni">📊</span>Dashboard</button>
+    </div>
+    <div class="a-ng"><div class="a-nl">Menu</div>
+      <button class="a-nb" onclick="aSection('menu',this)"><span class="a-ni">☕</span>Menu Manager</button>
+      <button class="a-nb" onclick="aSection('qr',this)"><span class="a-ni">⬛</span>QR Tables</button>
+    </div>
+    <div class="a-ng"><div class="a-nl">People</div>
+      <button class="a-nb" onclick="aSection('staff',this)"><span class="a-ni">👥</span>Staff</button>
+      <button class="a-nb" onclick="aSection('roles',this)"><span class="a-ni">🔐</span>Roles &amp; Users</button>
+    </div>
+    <div class="a-ng"><div class="a-nl">Settings</div>
+      <button class="a-nb" onclick="aSection('settings',this)"><span class="a-ni">⚙</span>Settings</button>
+    </div>
+    <div class="a-sp"></div>
+    <div class="a-ng">
+      <button class="a-nb" onclick="goPage('menu')"><span class="a-ni">←</span>Back to Menu</button>
+      <button class="a-nb" onclick="doLogout()"><span class="a-ni">↩</span>Logout</button>
+    </div>
+  </div>
+  <div class="a-ct">
+    <!-- DASHBOARD -->
+    <div class="a-sec active" id="as-dash">
+      <div class="sec-hd"><div><h2 class="sec-ttl">Dashboard</h2><p class="sec-sub">Live shop overview</p></div></div>
+      <div class="srow" id="dash-stats"></div>
+      <div class="card"><div class="card-hd"><h3>Recent Orders</h3><button class="btn btn-ghost btn-sm" onclick="goPage('orders')">View all →</button></div><div id="dash-orders"></div></div>
+    </div>
+
+    <!-- MENU MANAGER -->
+    <div class="a-sec" id="as-menu">
+      <div class="sec-hd"><div><h2 class="sec-ttl">Menu Manager</h2></div></div>
+      <div class="itabs">
+        <button class="itab active" onclick="iTab('items',this)">Items</button>
+        <button class="itab" onclick="iTab('cats',this)">Categories</button>
+        <button class="itab" onclick="iTab('addons',this)">Add-ons</button>
+      </div>
+      <div class="ipane active" id="ip-items">
+        <div style="display:flex;justify-content:flex-end;margin-bottom:14px"><button class="btn btn-primary" onclick="openItemM()">+ Add Item</button></div>
+        <div class="tw"><table class="dt"><thead><tr><th></th><th>Name</th><th>Category</th><th>Price</th><th>Status</th><th>Actions</th></tr></thead><tbody id="items-tb"></tbody></table></div>
+      </div>
+      <div class="ipane" id="ip-cats">
+        <div style="display:flex;justify-content:flex-end;margin-bottom:14px"><button class="btn btn-primary" onclick="openCatM()">+ Add Category</button></div>
+        <div class="tw"><table class="dt"><thead><tr><th>Icon</th><th>Name</th><th>Items</th><th>Actions</th></tr></thead><tbody id="cats-tb"></tbody></table></div>
+      </div>
+      <div class="ipane" id="ip-addons">
+        <div style="display:flex;justify-content:flex-end;margin-bottom:14px"><button class="btn btn-primary" onclick="openAddonM()">+ Add Group</button></div>
+        <div id="addons-list"></div>
+      </div>
+    </div>
+
+    <!-- QR -->
+    <div class="a-sec" id="as-qr">
+      <div class="sec-hd"><div><h2 class="sec-ttl">QR Tables</h2><p class="sec-sub">One QR per table — scan to order</p></div><button class="btn btn-primary" onclick="addTable()">+ Add Table</button></div>
+      <div class="sb" style="margin-bottom:20px"><div class="sb-body"><div class="fr c2">
+        <div class="fg" style="margin:0"><label>QR Dark Color</label><input type="color" id="qr-dark" value="#2c2c28" onchange="renderQR()" style="width:60px;height:36px;border:1.5px solid var(--border);border-radius:8px;cursor:pointer;background:none;padding:2px"></div>
+        <div class="fg" style="margin:0"><label>QR Light Color</label><input type="color" id="qr-light" value="#ffffff" onchange="renderQR()" style="width:60px;height:36px;border:1.5px solid var(--border);border-radius:8px;cursor:pointer;background:none;padding:2px"></div>
+      </div></div></div>
+      <div class="qr-grid" id="qr-grid"></div>
+    </div>
+
+    <!-- STAFF ADMIN -->
+    <div class="a-sec" id="as-staff">
+      <div class="sec-hd"><div><h2 class="sec-ttl">Staff Management</h2></div><button class="btn btn-primary" onclick="openStaffM()">+ Add Staff</button></div>
+      <!-- PENDING LEAVES ALERT -->
+      <div id="pending-leaves-alert" style="display:none;background:#fffbeb;border:1.5px solid #fde68a;border-radius:var(--rs);padding:14px 18px;margin-bottom:20px;font-size:13px">
+        <strong>📋 Pending Leave Requests</strong><div id="pending-leaves-list" style="margin-top:10px;display:grid;gap:8px"></div>
+      </div>
+      <div id="staff-adm-list"></div>
+    </div>
+
+    <!-- ROLES -->
+    <div class="a-sec" id="as-roles">
+      <div class="sec-hd"><div><h2 class="sec-ttl">Roles &amp; Users</h2><p class="sec-sub">Manage access levels</p></div><button class="btn btn-primary" onclick="openUserM()">+ Add User</button></div>
+      <div class="sb" style="margin-bottom:20px"><div class="sb-body" style="display:grid;gap:10px;font-size:13px">
+        <div style="display:flex;align-items:center;gap:10px"><span class="badge r-admin">Admin</span>Full access — menu, staff, orders, all settings</div>
+        <div style="display:flex;align-items:center;gap:10px"><span class="badge r-staff">Staff</span>Staff portal only — attendance, schedule, leave, salary</div>
+        <div style="display:flex;align-items:center;gap:10px"><span class="badge r-viewer">Viewer</span>View menu &amp; orders — no edit access</div>
+        <div style="display:flex;align-items:center;gap:10px"><span class="badge r-customer">Customer</span>Browse menu and place orders only</div>
+      </div></div>
+      <div class="tw"><table class="dt"><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Actions</th></tr></thead><tbody id="users-tb"></tbody></table></div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="a-sec" id="as-settings">
+      <div class="sec-hd"><div><h2 class="sec-ttl">Settings</h2></div></div>
+      <div class="itabs">
+        <button class="itab active" onclick="iTab('s-shop',this)">Shop Info</button>
+        <button class="itab" onclick="iTab('s-shifts',this)">Shifts</button>
+        <button class="itab" onclick="iTab('s-banner',this)">Banner</button>
+        <button class="itab" onclick="iTab('s-appear',this)">Appearance</button>
+        <button class="itab" onclick="iTab('s-tg',this)">Telegram</button>
+        <button class="itab" onclick="iTab('s-loc',this)">Location</button>
+        <button class="itab" onclick="iTab('s-fb',this)">Firebase</button>
+      </div>
+
+      <!-- SHOP -->
+      <div class="ipane active" id="ip-s-shop">
+        <div class="sb"><div class="sb-hd"><div class="sb-icon">🏪</div><div class="sb-inf"><p>Shop Information</p><span>Name, tagline, hours, currency</span></div></div>
+        <div class="sb-body">
+          <div class="fr c2"><div class="fg"><label>Shop Name</label><input id="s-name" placeholder="Brew Coffee"></div><div class="fg"><label>Tagline</label><input id="s-tag" placeholder="Minimalist coffee…"></div></div>
+          <div class="fg"><label>Logo</label><input type="file" id="s-logo" accept="image/*" onchange="prevLogo(event)"><img id="s-logo-p" src="" style="margin-top:8px;max-height:56px;border-radius:8px;display:none"></div>
+          <div class="fr c3"><div class="fg"><label>Open Days</label><input id="s-days" placeholder="Mon – Sat"></div><div class="fg"><label>Open Time</label><input type="time" id="s-open"></div><div class="fg"><label>Close Time</label><input type="time" id="s-close"></div></div>
+          <div class="fr c2"><div class="fg"><label>Currency</label><input id="s-cur" placeholder="$" style="max-width:80px"></div></div>
+          <button class="btn btn-primary" onclick="saveShop()">Save Shop Info</button>
+        </div></div>
+      </div>
+
+      <!-- SHIFTS -->
+      <div class="ipane" id="ip-s-shifts">
+        <div class="sb"><div class="sb-hd"><div class="sb-icon">⏰</div><div class="sb-inf"><p>Work Shifts</p><span>Configure your 2 shifts and late check-in rules</span></div></div>
+        <div class="sb-body">
+          <div style="display:grid;gap:16px;margin-bottom:20px">
+            <div style="background:var(--badge-bg);border-radius:var(--rs);padding:16px">
+              <div style="font-size:13px;font-weight:700;margin-bottom:12px;display:flex;align-items:center;gap:8px"><span class="badge shift-a">Shift A</span></div>
+              <div class="fr c3">
+                <div class="fg" style="margin:0"><label>Shift Name</label><input id="sh-a-name" placeholder="Morning Shift"></div>
+                <div class="fg" style="margin:0"><label>Start Time</label><input type="time" id="sh-a-start" value="07:00"></div>
+                <div class="fg" style="margin:0"><label>End Time</label><input type="time" id="sh-a-end" value="15:00"></div>
+              </div>
+            </div>
+            <div style="background:var(--badge-bg);border-radius:var(--rs);padding:16px">
+              <div style="font-size:13px;font-weight:700;margin-bottom:12px;display:flex;align-items:center;gap:8px"><span class="badge shift-b">Shift B</span></div>
+              <div class="fr c3">
+                <div class="fg" style="margin:0"><label>Shift Name</label><input id="sh-b-name" placeholder="Evening Shift"></div>
+                <div class="fg" style="margin:0"><label>Start Time</label><input type="time" id="sh-b-start" value="15:00"></div>
+                <div class="fg" style="margin:0"><label>End Time</label><input type="time" id="sh-b-end" value="23:00"></div>
+              </div>
+            </div>
+          </div>
+          <div class="divider"></div>
+          <p style="font-size:13px;font-weight:700;margin-bottom:14px">Late Check-in Rules</p>
+          <div style="background:var(--badge-bg);border-radius:var(--rs);padding:14px;margin-bottom:16px;font-size:13px;line-height:1.7">
+            Define tiers: <strong>Grace period</strong> (no deduction), then deduction brackets. For example: 0–5 min late = no deduction, 5–15 min = deduct $1, 15–30 min = deduct $2, 30+ min = deduct $5.
+          </div>
+          <div style="display:grid;gap:10px" id="late-rules-list"></div>
+          <button class="btn btn-outline btn-sm" style="margin-top:10px" onclick="addLateRule()">+ Add Tier</button>
+          <div class="divider"></div>
+          <div class="fr c2">
+            <div class="fg"><label>Overtime Rate (per hour, $)</label><input type="number" id="ot-rate" placeholder="3.00" step="0.01"></div>
+            <div class="fg"><label>Overtime starts after (mins past shift end)</label><input type="number" id="ot-grace" placeholder="15" value="15"></div>
+          </div>
+          <button class="btn btn-primary" onclick="saveShifts()">Save Shift Settings</button>
+        </div></div>
+      </div>
+
+      <!-- BANNER -->
+      <div class="ipane" id="ip-s-banner">
+        <div class="sb"><div class="sb-hd"><div class="sb-icon">📢</div><div class="sb-inf"><p>Announcement Banner</p><span>Text or image above the menu</span></div></div>
+        <div class="sb-body">
+          <div class="fg"><label>Type</label><select id="b-type" onchange="togBanner()"><option value="text">Text</option><option value="image">Promotion Image</option></select></div>
+          <div id="b-txt-sec" class="fg"><label>Message</label><input id="b-txt" placeholder="e.g. Buy 1 Get 1 every Tuesday!"></div>
+          <div id="b-img-sec" style="display:none" class="fg"><label>Upload Image</label><input type="file" id="b-img-f" accept="image/*" onchange="prevBanner(event)"><img id="b-img-p" src="" style="margin-top:8px;max-height:80px;border-radius:8px;display:none"></div>
+          <div class="srow-item"><div class="sri-inf"><p>Show Banner</p><span>Display to all customers</span></div><label class="toggle"><input type="checkbox" id="b-active"><span class="tg-tr"></span><span class="tg-th"></span></label></div>
+          <div style="margin-top:18px"><button class="btn btn-primary" onclick="saveBanner()">Save Banner</button></div>
+        </div></div>
+      </div>
+
+      <!-- APPEARANCE -->
+      <div class="ipane" id="ip-s-appear">
+        <div class="sb"><div class="sb-hd"><div class="sb-icon">🎨</div><div class="sb-inf"><p>Color Scheme</p><span>Customize brand colors — live preview</span></div></div>
+        <div class="sb-body">
+          <div class="cgrid" id="color-grid"></div>
+          <div style="display:flex;gap:10px;margin-top:20px">
+            <button class="btn btn-primary" onclick="saveColors()">Apply Colors</button>
+            <button class="btn btn-outline" onclick="resetColors()">Reset to Default</button>
+          </div>
+        </div></div>
+      </div>
+
+      <!-- TELEGRAM -->
+      <div class="ipane" id="ip-s-tg">
+        <div class="sb" style="margin-bottom:16px"><div class="sb-hd"><div class="sb-icon">📖</div><div class="sb-inf"><p>How to Set Up Telegram Bots</p><span>Two separate bots for orders and staff</span></div></div>
+        <div class="sb-body">
+          <div class="tg-step"><div class="tg-num">1</div><div class="tg-inf"><p>Create a Bot with BotFather</p><span>Open Telegram → search <span class="code">@BotFather</span> → send <span class="code">/newbot</span> → follow prompts → you'll get a <strong>Bot Token</strong> like <span class="code">123456:ABC-DEF…</span></span></div></div>
+          <div class="tg-step"><div class="tg-num">2</div><div class="tg-inf"><p>Create two Telegram Groups</p><span>One for <strong>Orders &amp; Waiter alerts</strong>, another for <strong>Staff attendance</strong>. Add each bot to its group as administrator.</span></div></div>
+          <div class="tg-step"><div class="tg-num">3</div><div class="tg-inf"><p>Get Chat IDs</p><span>Add <span class="code">@userinfobot</span> to each group — it replies with the <strong>Chat ID</strong> (starts with <span class="code">-100…</span>). Copy the full negative number.</span></div></div>
+          <div class="tg-step"><div class="tg-num">4</div><div class="tg-inf"><p>Paste below &amp; Test</p><span>Fill in tokens and chat IDs, click Save, then use Test buttons to verify. You should receive a confirmation message in Telegram.</span></div></div>
+        </div></div>
+        <div class="sb" style="margin-bottom:16px"><div class="sb-hd"><div class="sb-icon">🛒</div><div class="sb-inf"><p>Orders &amp; Waiter Bot</p><span>New orders + waiter call alerts</span></div></div>
+        <div class="sb-body">
+          <div class="fr c2"><div class="fg"><label>Bot Token</label><input id="tg-ot" placeholder="123456:ABC-DEF…"></div><div class="fg"><label>Chat ID</label><input id="tg-oc" placeholder="-1001234567890"></div></div>
+          <button class="btn btn-outline btn-sm" onclick="testBot('order')">Send Test Message</button>
+        </div></div>
+        <div class="sb" style="margin-bottom:20px"><div class="sb-hd"><div class="sb-icon">👥</div><div class="sb-inf"><p>Staff Attendance Bot</p><span>Check-in, check-out, leave alerts</span></div></div>
+        <div class="sb-body">
+          <div class="fr c2"><div class="fg"><label>Bot Token</label><input id="tg-st" placeholder="123456:ABC-DEF…"></div><div class="fg"><label>Chat ID</label><input id="tg-sc" placeholder="-1001234567890"></div></div>
+          <button class="btn btn-outline btn-sm" onclick="testBot('staff')">Send Test Message</button>
+        </div></div>
+        <button class="btn btn-primary" onclick="saveTg()">Save Telegram Settings</button>
+      </div>
+
+      <!-- LOCATION -->
+      <div class="ipane" id="ip-s-loc">
+        <div class="sb"><div class="sb-hd"><div class="sb-icon">📍</div><div class="sb-inf"><p>Shop Location</p><span>GPS reference for staff check-in validation</span></div></div>
+        <div class="sb-body">
+          <div style="background:var(--badge-bg);border-radius:var(--rs);padding:14px;margin-bottom:16px;font-size:13px;line-height:1.7">
+            Staff must be between <strong>10m and 30m</strong> from this point to check in. Too close (inside) or too far (remote) will be rejected.
+          </div>
+          <div class="fr c2"><div class="fg"><label>Latitude</label><input id="s-lat" placeholder="e.g. 11.5564"></div><div class="fg"><label>Longitude</label><input id="s-lng" placeholder="e.g. 104.9282"></div></div>
+          <div style="display:flex;gap:10px;margin-bottom:14px">
+            <button class="btn btn-outline" onclick="useMyLoc()">📍 Use My Current Location</button>
+            <button class="btn btn-primary" onclick="saveLoc()">Save Location</button>
+          </div>
+          <div id="loc-prev" style="font-size:13px;color:var(--text2);display:none"></div>
+        </div></div>
+      </div>
+
+      <!-- FIREBASE INFO -->
+      <div class="ipane" id="ip-s-fb">
+        <div class="sb"><div class="sb-hd"><div class="sb-icon">🔥</div><div class="sb-inf"><p>Firebase Setup Guide</p><span>Real-time sync across all devices</span></div></div>
+        <div class="sb-body">
+          <div class="tg-step"><div class="tg-num">1</div><div class="tg-inf"><p>Create a Firebase Project</p><span>Go to <span class="code">console.firebase.google.com</span> → Create project → Give it a name → Continue.</span></div></div>
+          <div class="tg-step"><div class="tg-num">2</div><div class="tg-inf"><p>Enable Realtime Database</p><span>In your project → Build → Realtime Database → Create Database → Start in <strong>test mode</strong> → Choose a region.</span></div></div>
+          <div class="tg-step"><div class="tg-num">3</div><div class="tg-inf"><p>Register a Web App</p><span>Project Settings (⚙) → Your apps → Add app (Web &lt;/&gt;) → Register → Copy the <strong>firebaseConfig</strong> object shown.</span></div></div>
+          <div class="tg-step"><div class="tg-num">4</div><div class="tg-inf"><p>Paste Config into index.html</p><span>Open <span class="code">index.html</span> → find the <span class="code">firebaseConfig</span> block near the top → replace all <span class="code">YOUR_…</span> values with your actual config.</span></div></div>
+          <div class="tg-step"><div class="tg-num">5</div><div class="tg-inf"><p>Install Firebase CLI &amp; Deploy</p><span>Run: <span class="code">npm install -g firebase-tools</span> → <span class="code">firebase login</span> → <span class="code">firebase init hosting</span> → <span class="code">firebase deploy</span></span></div></div>
+          <div class="tg-step"><div class="tg-num">6</div><div class="tg-inf"><p>Set Database Rules (Production)</p><span>For production, update <span class="code">database.rules.json</span> to restrict writes to authenticated users only. See Firebase docs for auth rules.</span></div></div>
+        </div></div>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- /ADMIN -->
+
+<!-- FABs -->
+<button id="fab-c" onclick="openCart()"><span>🛒 Cart</span><span class="fab-c-cnt" id="fab-cnt">0</span></button>
+<button id="fab-w" onclick="callWaiter()"><span class="wpulse"></span>Call Waiter</button>
+
+<!-- CART OVERLAY + PANEL -->
+<div id="cart-ov" onclick="closeCart()"></div>
+<div id="cart">
+  <div class="c-hd"><h3>Your Order</h3><button class="mo-x" onclick="closeCart()">✕</button></div>
+  <div class="c-body" id="cart-body"><div class="c-empty"><span>🛒</span>Cart is empty</div></div>
+  <div class="c-ft">
+    <div class="c-ttag" id="c-ttag"></div>
+    <div class="c-rows" id="c-rows"></div>
+    <div class="fg" style="margin-bottom:14px"><label>Notes / Allergies</label><textarea id="c-notes" rows="2" placeholder="Oat milk, no sugar…"></textarea></div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center;font-size:14px;padding:13px" onclick="placeOrder()">Place Order</button>
+  </div>
+</div>
+
+<!-- ══ MODALS ══ -->
+<!-- LOGIN -->
+<div class="mo" id="m-login"><div class="mo-box" style="max-width:380px">
+  <div class="mo-hd"><span class="mo-title">Sign In</span><button class="mo-x" onclick="closeM('m-login')">✕</button></div>
+  <div class="mo-body">
+    <div class="fg"><label>Username</label><input id="l-u" placeholder="Username"></div>
+    <div class="fg"><label>Password</label><input type="password" id="l-p" placeholder="Password" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center" onclick="doLogin()">Sign In</button>
+  </div>
+</div></div>
+
+<!-- ITEM DETAIL -->
+<div class="mo" id="m-item"><div class="mo-box" style="max-width:500px;padding:0">
+  <div class="idf-img" id="idf-img"><span id="idf-em" style="position:relative;z-index:1">☕</span><img id="idf-im" src="" alt="" style="display:none"></div>
+  <div style="padding:0 24px 24px">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;padding:16px 0 12px;border-bottom:1px solid var(--border);margin-bottom:16px">
+      <div><h3 style="font-size:20px;font-family:var(--sf)" id="idf-nm"></h3><p style="font-size:13px;color:var(--text2);margin-top:4px" id="idf-ds"></p></div>
+      <button class="mo-x" onclick="closeM('m-item')">✕</button>
+    </div>
+    <div id="idf-addons"></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-top:18px;padding-top:16px;border-top:1px solid var(--border)">
+      <div><div style="font-size:12px;color:var(--text2);margin-bottom:2px">Price</div><div style="font-family:var(--sf);font-size:22px;color:var(--accent2)" id="idf-pr"></div></div>
+      <div style="display:flex;align-items:center;gap:12px">
+        <button class="cqb" onclick="chQ(-1)">−</button>
+        <span style="font-size:16px;font-weight:700;min-width:20px;text-align:center" id="idf-q">1</span>
+        <button class="cqb" onclick="chQ(1)">+</button>
+      </div>
+    </div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:14px;font-size:14px;padding:13px" onclick="addToCart()">Add to Cart — <span id="idf-tot"></span></button>
+  </div>
+</div></div>
+
+<!-- EDIT ITEM -->
+<div class="mo" id="m-ei"><div class="mo-box" style="max-width:580px">
+  <div class="mo-hd"><span class="mo-title" id="ei-ttl">Add Item</span><button class="mo-x" onclick="closeM('m-ei')">✕</button></div>
+  <div class="mo-body">
+    <input type="hidden" id="ei-id">
+    <div class="fr c2"><div class="fg"><label>Name</label><input id="ei-nm" placeholder="e.g. Latte Macchiato"></div><div class="fg"><label>Category</label><select id="ei-cat"></select></div></div>
+    <div class="fr c2"><div class="fg"><label>Price</label><input type="number" id="ei-pr" placeholder="4.50" step="0.01"></div><div class="fg"><label>Status</label><select id="ei-av"><option value="1">Available</option><option value="0">Unavailable</option></select></div></div>
+    <div class="fg"><label>Description</label><textarea id="ei-ds" rows="2" placeholder="Short description…"></textarea></div>
+    <div class="fg"><label>Image</label><input type="file" id="ei-img" accept="image/*" onchange="prevEI(event)"><img id="ei-img-p" src="" style="margin-top:8px;max-height:80px;border-radius:8px;display:none"></div>
+    <div class="fg"><label>Add-on Groups</label><div id="ei-addons" style="display:flex;flex-wrap:wrap;gap:7px;margin-top:6px"></div></div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:4px" onclick="saveItem()">Save Item</button>
+  </div>
+</div></div>
+
+<!-- CAT -->
+<div class="mo" id="m-cat"><div class="mo-box" style="max-width:400px">
+  <div class="mo-hd"><span class="mo-title">Category</span><button class="mo-x" onclick="closeM('m-cat')">✕</button></div>
+  <div class="mo-body">
+    <input type="hidden" id="cm-id">
+    <div class="fg"><label>Name</label><input id="cm-nm" placeholder="e.g. Cold Drinks"></div>
+    <div class="fg"><label>Icon (emoji)</label><input id="cm-ic" placeholder="🧊" style="max-width:80px"></div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center" onclick="saveCat()">Save</button>
+  </div>
+</div></div>
+
+<!-- ADDON GROUP -->
+<div class="mo" id="m-ag"><div class="mo-box" style="max-width:500px">
+  <div class="mo-hd"><span class="mo-title">Add-on Group</span><button class="mo-x" onclick="closeM('m-ag')">✕</button></div>
+  <div class="mo-body">
+    <input type="hidden" id="ag-id">
+    <div class="fr c2"><div class="fg"><label>Group Name</label><input id="ag-nm" placeholder="e.g. Milk Type"></div><div class="fg"><label>Selection</label><select id="ag-tp"><option value="single">Single choice</option><option value="multi">Multi choice</option></select></div></div>
+    <div class="fg"><label>Required</label><select id="ag-rq"><option value="0">Optional</option><option value="1">Required</option></select></div>
+    <div class="divider"></div>
+    <p style="font-size:13px;font-weight:600;margin-bottom:10px">Options <span style="font-weight:400;color:var(--text2);font-size:12px">(name + extra price)</span></p>
+    <div id="ag-opts"></div>
+    <button class="btn btn-outline btn-sm" style="margin-top:8px" onclick="addAgOpt()">+ Add Option</button>
+    <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:18px" onclick="saveAddon()">Save Group</button>
+  </div>
+</div></div>
+
+<!-- STAFF MODAL -->
+<div class="mo" id="m-staff"><div class="mo-box" style="max-width:560px">
+  <div class="mo-hd"><span class="mo-title" id="sm-ttl">Add Staff</span><button class="mo-x" onclick="closeM('m-staff')">✕</button></div>
+  <div class="mo-body">
+    <input type="hidden" id="sm-id">
+    <div class="fr c2"><div class="fg"><label>Full Name</label><input id="sm-nm"></div><div class="fg"><label>Username</label><input id="sm-un"></div></div>
+    <div class="fr c2"><div class="fg"><label>Password</label><input type="password" id="sm-pw" placeholder="Leave blank to keep"></div><div class="fg"><label>Role</label><select id="sm-rl"><option value="staff">Staff</option><option value="viewer">Viewer</option><option value="admin">Admin</option></select></div></div>
+    <div class="fr c3"><div class="fg"><label>Daily Wage ($)</label><input type="number" id="sm-wg" placeholder="15.00" step="0.01"></div><div class="fg"><label>Assigned Shift</label><select id="sm-sh"><option value="A">Shift A</option><option value="B">Shift B</option></select></div><div class="fg"><label>OT Rate ($/hr)</label><input type="number" id="sm-ot" placeholder="3.00" step="0.01"></div></div>
+    <div class="divider"></div>
+    <p style="font-size:13px;font-weight:600;margin-bottom:12px">Weekly Schedule</p>
+    <div id="sm-sched" style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:4px"></div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:16px" onclick="saveStaff()">Save Staff</button>
+  </div>
+</div></div>
+
+<!-- USER MODAL -->
+<div class="mo" id="m-user"><div class="mo-box" style="max-width:420px">
+  <div class="mo-hd"><span class="mo-title" id="um-ttl">Add User</span><button class="mo-x" onclick="closeM('m-user')">✕</button></div>
+  <div class="mo-body">
+    <input type="hidden" id="um-id">
+    <div class="fg"><label>Full Name</label><input id="um-nm"></div>
+    <div class="fr c2"><div class="fg"><label>Username</label><input id="um-un"></div><div class="fg"><label>Password</label><input type="password" id="um-pw"></div></div>
+    <div class="fg"><label>Role</label><select id="um-rl"><option value="admin">Admin</option><option value="staff">Staff</option><option value="viewer">Viewer</option><option value="customer">Customer</option></select></div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:4px" onclick="saveUser()">Save</button>
+  </div>
+</div></div>
+
+<!-- LEAVE REQUEST -->
+<div class="mo" id="m-leave"><div class="mo-box" style="max-width:380px">
+  <div class="mo-hd"><span class="mo-title">Request Leave</span><button class="mo-x" onclick="closeM('m-leave')">✕</button></div>
+  <div class="mo-body">
+    <div class="fg"><label>Date</label><input type="date" id="lv-d"></div>
+    <div class="fg"><label>Type</label><select id="lv-t"><option>Sick Leave</option><option>Annual Leave</option><option>Personal</option><option>Emergency</option></select></div>
+    <div class="fg"><label>Reason</label><textarea id="lv-r" rows="3" placeholder="Brief explanation…"></textarea></div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center" onclick="submitLeave()">Submit Request</button>
+  </div>
+</div></div>
+
+<!-- MONTHLY SCHEDULE MODAL -->
+<div class="mo" id="m-sched"><div class="mo-box" style="max-width:680px">
+  <div class="mo-hd"><span class="mo-title" id="ms-ttl">Monthly Schedule</span><button class="mo-x" onclick="closeM('m-sched')">✕</button></div>
+  <div class="mo-body" id="ms-body"></div>
+</div></div>
+
+<div id="toast-w"></div>
+
+<!-- ══════════════════════════════════════
+     JAVASCRIPT
+══════════════════════════════════════ -->
+<script>
+// ═══════ DEFAULTS ═══════
+const DEF_USERS=[{id:'u1',username:'King',password:'748392urieOW',role:'admin',name:'Owner'}];
+const DEF_COLORS={'--bg':'#f7f4ef','--bg2':'#ffffff','--text':'#1a1a18','--text2':'#6b6b67','--accent':'#2c2c28','--accent2':'#8b7355','--border':'#e2dfd8','--card':'#ffffff','--badge-bg':'#f0ece4'};
+const CLR_LBL={'--bg':'Background','--bg2':'Surface','--text':'Primary Text','--text2':'Secondary Text','--accent':'Accent Dark','--accent2':'Accent Warm','--border':'Border','--card':'Card BG','--badge-bg':'Badge BG'};
+const DEF_SHIFTS={A:{name:'Morning Shift',start:'07:00',end:'15:00'},B:{name:'Evening Shift',start:'15:00',end:'23:00'}};
+const DEF_LATE_RULES=[{from:0,to:5,deduct:0},{from:5,to:15,deduct:1},{from:15,to:30,deduct:2},{from:30,to:999,deduct:5}];
+
+// ═══════ LOCAL FALLBACK ═══════
+const ls=(k,d)=>{try{const v=localStorage.getItem(k);return v!=null?JSON.parse(v):d}catch{return d}};
+const lss=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+
+// ═══════ IN-MEMORY DATA (synced from Firebase) ═══════
+let D={
+  users:ls('bw_users',DEF_USERS),
+  cats:ls('bw_cats',[{id:'c1',name:'Hot Drinks',icon:'☕'},{id:'c2',name:'Cold Drinks',icon:'🧊'},{id:'c3',name:'Food',icon:'🥐'}]),
+  addons:ls('bw_addons',[
+    {id:'a1',name:'Milk Type',type:'single',req:1,opts:[{n:'Full Cream',p:0},{n:'Oat Milk',p:.5},{n:'Almond Milk',p:.5},{n:'Soy Milk',p:.5}]},
+    {id:'a2',name:'Sugar Level',type:'single',req:0,opts:[{n:'No Sugar',p:0},{n:'Less Sweet',p:0},{n:'Normal',p:0},{n:'Extra Sweet',p:0}]},
+    {id:'a3',name:'Extras',type:'multi',req:0,opts:[{n:'Extra Shot',p:.8},{n:'Vanilla Syrup',p:.5},{n:'Whipped Cream',p:.5}]}
+  ]),
+  items:ls('bw_items',[
+    {id:'m1',name:'Flat White',cat:'c1',price:3.5,desc:'Smooth espresso with velvety steamed milk.',img:'',addons:['a1','a2','a3'],avail:1},
+    {id:'m2',name:'Cappuccino',cat:'c1',price:3.8,desc:'Bold espresso topped with thick milk foam.',img:'',addons:['a1','a2'],avail:1},
+    {id:'m3',name:'Cold Brew',cat:'c2',price:4.5,desc:'12-hour cold steep, served over ice.',img:'',addons:['a3'],avail:1},
+    {id:'m4',name:'Matcha Latte',cat:'c2',price:4.8,desc:'Ceremonial grade matcha with your choice of milk.',img:'',addons:['a1','a2'],avail:1},
+    {id:'m5',name:'Croissant',cat:'c3',price:3.0,desc:'Buttery, flaky, baked daily.',img:'',addons:[],avail:1},
+    {id:'m6',name:'Avo Toast',cat:'c3',price:6.5,desc:'Sourdough with smashed avocado and chilli flakes.',img:'',addons:[],avail:1}
+  ]),
+  tables:ls('bw_tables',[{id:'t1',name:'Table 1'},{id:'t2',name:'Table 2'},{id:'t3',name:'Table 3'}]),
+  staff:ls('bw_staff',[{id:'s1',name:'Alice Nguyen',username:'alice',password:'alice123',role:'staff',wage:15,shift:'A',otRate:3,att:[],leaves:[],sched:{Mon:'work',Tue:'work',Wed:'work',Thu:'work',Fri:'work',Sat:'off',Sun:'off'}}]),
+  orders:ls('bw_orders',[]),
+  shop:ls('bw_shop',{name:'Brew',tagline:'Minimalist coffee, maximum craft.',days:'Mon – Sat',open:'08:00',close:'20:00',cur:'$',logo:'',lat:'',lng:''}),
+  banner:ls('bw_banner',{type:'text',text:'',img:'',active:false}),
+  colors:ls('bw_colors',{...DEF_COLORS}),
+  tg:ls('bw_tg',{ot:'',oc:'',st:'',sc:''}),
+  shifts:ls('bw_shifts',DEF_SHIFTS),
+  lateRules:ls('bw_lateRules',DEF_LATE_RULES),
+  otRate:ls('bw_otRate',3),
+  otGrace:ls('bw_otGrace',15),
+};
+
+function saveLocal(){lss('bw_users',D.users);lss('bw_cats',D.cats);lss('bw_addons',D.addons);lss('bw_items',D.items);lss('bw_tables',D.tables);lss('bw_staff',D.staff);lss('bw_orders',D.orders);lss('bw_shop',D.shop);lss('bw_banner',D.banner);lss('bw_colors',D.colors);lss('bw_tg',D.tg);lss('bw_shifts',D.shifts);lss('bw_lateRules',D.lateRules);lss('bw_otRate',D.otRate);lss('bw_otGrace',D.otGrace)}
+
+// ═══════ FIREBASE SYNC ═══════
+let fbOk=false;
+const PATHS={users:'users',cats:'categories',addons:'addons',items:'menuItems',tables:'tables',staff:'staff',orders:'orders',shop:'shopSettings',banner:'banner',colors:'colors',tg:'telegram',shifts:'shifts',lateRules:'lateRules',otRate:'otRate',otGrace:'otGrace'};
+
+async function fbSave(key,data){
+  if(!fbOk)return;
+  try{await window._set(window._ref(window._db,PATHS[key]),data)}catch(e){console.warn('FB save error:',e)}
+}
+async function fbSaveAll(){if(!fbOk)return;for(const k of Object.keys(PATHS)){try{await window._set(window._ref(window._db,PATHS[k]),D[k])}catch{}}}
+
+function fbListen(){
+  if(!fbOk)return;
+  // listen to key nodes that change from admin and need to reflect everywhere
+  const listenKeys=['shop','banner','colors','items','cats','addons','orders','tables','staff','users','shifts','lateRules','otRate','otGrace'];
+  listenKeys.forEach(k=>{
+    window._onValue(window._ref(window._db,PATHS[k]),(snap)=>{
+      const val=snap.val();
+      if(val!=null){D[k]=val;saveLocal();onDataChange(k);}
+    });
+  });
+  el('live-ind').style.display='flex';
+}
+
+function onDataChange(k){
+  if(k==='shop'){applyShop();updateHours();}
+  if(k==='banner')applyBanner();
+  if(k==='colors'){applyColors();}
+  if(k==='items'||k==='cats'||k==='addons'){renderMenu();buildItemsTb();buildCatsTb();buildAddonsList();}
+  if(k==='orders'){renderOrders();buildDash();}
+  if(k==='staff'){buildStaffAdm();if(cs)refreshStaffData();}
+  if(k==='shifts'||k==='lateRules'||k==='otRate'||k==='otGrace'){fillShifts();if(cs)updSpStats();}
+}
+
+// init FB when ready
+window.addEventListener('fbReady',()=>{
+  fbOk=true;fbListen();
+  // upload defaults if DB is empty
+  window._get(window._ref(window._db,'shopSettings')).then(snap=>{
+    if(!snap.exists())fbSaveAll();
+  }).catch(()=>{});
+  el('loading').style.display='none';
+  init();
+},{ once:true });
+// fallback — if FB not configured
+setTimeout(()=>{
+  if(!fbOk){
+    el('loading').style.display='none';
+    el('fb-config-banner').classList.add('show');
+    init();
+  }
+},3000);
+
+// ═══════ INIT ═══════
+function init(){
+  applyColors();applyShop();applyBanner();checkURL();
+  renderMenu();renderOrders();buildDash();
+  buildItemsTb();buildCatsTb();buildAddonsList();
+  renderQR();buildStaffAdm();buildUsersTb();
+  fillSettings();fillShifts();buildColorGrid();loadTg();updateHours();
+}
+
+// ═══════ STATE ═══════
+let cu=null,cs=null,tbl=null,cart=[],mAd={},mItem=null,mQty=1,agOpts=[],oFlt='all',calMonth=null;
+
+// ═══════ UTILS ═══════
+const el=id=>document.getElementById(id);
+const v=id=>el(id)?.value||'';
+const sv=(id,val)=>{const e=el(id);if(e)e.value=(val??'')}; 
+const cur=()=>D.shop.cur||'$';
+const fmt=n=>`${cur()}${parseFloat(n||0).toFixed(2)}`;
+const uid=()=>'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+const catIcon=cid=>D.cats.find(c=>c.id===cid)?.icon||'☕';
+const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+
+function toast(msg,t=''){
+  const w=el('toast-w'),d=document.createElement('div');
+  d.className='toast '+(t||'');d.textContent=msg;w.appendChild(d);
+  setTimeout(()=>d.remove(),3200);
+}
+function openM(id){el(id)?.classList.add('open')}
+function closeM(id){el(id)?.classList.remove('open')}
+
+// ═══════ PAGE ROUTING ═══════
+function goPage(p){
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+  ['menu','orders','staff','admin'].forEach(id=>el('tl-'+id)?.classList.remove('active'));
+  el('page-'+p)?.classList.add('active');
+  el('tl-'+p)?.classList.add('active');
+  el('hero').style.display=p==='menu'?'block':'none';
+  if(p==='orders')renderOrders();
+  if(p==='admin')buildDash();
+}
+
+// ═══════ AUTH ═══════
+function doLogin(){
+  const u=v('l-u'),pw=v('l-p');
+  const usr=D.users.find(x=>x.username===u&&x.password===pw);
+  if(!usr){toast('Invalid credentials','e');return}
+  cu=usr;el('btn-login').style.display='none';el('btn-logout').style.display='flex';
+  el('adm-role').textContent=usr.name+' · '+usr.role;
+  el('btn-adm').style.display=(['admin','viewer'].includes(usr.role))?'flex':'none';
+  closeM('m-login');toast('Welcome, '+usr.name+' 👋','s');
+  if(usr.role==='admin')goPage('admin');
+}
+function doLogout(){cu=null;el('btn-login').style.display='flex';el('btn-logout').style.display='none';el('btn-adm').style.display='none';goPage('menu');toast('Signed out')}
+
+// ═══════ SHOP / BANNER / COLORS ═══════
+function applyShop(){
+  const s=D.shop;
+  el('h-name').textContent=s.name||'Brew';el('nl-txt').textContent=s.name||'Brew';
+  el('h-tag').textContent=s.tagline||'';document.title=(s.name||'Brew')+' — Menu';
+  el('adm-shop').textContent=s.name||'Brew';
+  if(s.logo){el('nl-img').src=s.logo;el('nl-img').classList.add('show');}
+}
+function applyBanner(){
+  const b=D.banner;
+  if(b.active){
+    el('ann').classList.add('show');
+    if(b.type==='image'&&b.img){el('ann-img').src=b.img;el('ann-img').style.display='inline';el('ann-txt').style.display='none';}
+    else{el('ann-txt').textContent=b.text;el('ann-txt').style.display='inline';el('ann-img').style.display='none';}
+  }else el('ann').classList.remove('show');
+}
+function applyColors(){Object.entries(D.colors).forEach(([k,v2])=>document.documentElement.style.setProperty(k,v2))}
+function updateHours(){
+  const s=D.shop,now=new Date();
+  const[oh,om]=(s.open||'08:00').split(':').map(Number);
+  const[ch,cm]=(s.close||'20:00').split(':').map(Number);
+  const cur2=now.getHours()*60+now.getMinutes(),open=oh*60+om,close=ch*60+cm,isO=cur2>=open&&cur2<close;
+  el('h-dot').className='sd'+(isO?'':' closed');
+  el('h-hrs').textContent=`${isO?'Open':'Closed'} · ${fmt12(s.open||'08:00')} – ${fmt12(s.close||'20:00')} · ${s.days||'Mon – Sat'}`;
+}
+function fmt12(t){const[h,m]=t.split(':').map(Number);return(h%12||12)+':'+(m<10?'0':'')+m+(h>=12?' PM':' AM')}
+
+// ═══════ URL TABLE ═══════
+function checkURL(){
+  const t=new URLSearchParams(location.search).get('table');
+  if(t){tbl=t;el('tbl-tag').style.display='flex';el('tbl-num').textContent=t;el('fab-c').classList.add('show');el('fab-w').classList.add('show');}
+  el('c-ttag').textContent=tbl?`Ordering for Table ${tbl}`:'';
+}
+
+// ═══════ MENU ═══════
+let aCat='all';
+function renderMenu(){renderCats();renderGrid()}
+function renderCats(){
+  el('cat-strip').innerHTML=`<button class="cat-pill ${aCat==='all'?'active':''}" onclick="fCat('all')">All</button>`+
+  D.cats.map(c=>`<button class="cat-pill ${aCat===c.id?'active':''}" onclick="fCat('${c.id}')">${c.icon} ${c.name}</button>`).join('');
+}
+function fCat(id){aCat=id;renderCats();renderGrid()}
+function renderGrid(){
+  const items=D.items.filter(i=>aCat==='all'||i.cat===aCat);
+  el('mgrid').innerHTML=items.length?items.map(it=>`
+    <div class="mcard${!it.avail?' ua':''}" onclick="openDetail('${it.id}')">
+      <div class="mci">${it.img?`<img src="${it.img}" alt="">`:''}<span style="position:relative;z-index:1">${catIcon(it.cat)}</span></div>
+      <div class="mcb">
+        <div class="mcn">${it.name}${!it.avail?'<span style="font-size:11px;color:var(--danger);font-weight:400;margin-left:6px">Sold out</span>':''}</div>
+        <div class="mcd">${it.desc}</div>
+        <div class="mcf"><span class="mcp">${fmt(it.price)}</span>${it.avail?`<button class="mc-add" onclick="event.stopPropagation();openDetail('${it.id}')">+</button>`:''}</div>
+      </div>
+    </div>`).join(''):'<p style="color:var(--text3);font-size:14px;grid-column:1/-1">No items here.</p>';
+}
+
+// ═══════ ITEM DETAIL ═══════
+function openDetail(id){
+  if(!tbl){toast('Scan a table QR code to order','w');return}
+  const it=D.items.find(i=>i.id===id);if(!it||!it.avail)return;
+  mItem=it;mQty=1;mAd={};
+  el('idf-nm').textContent=it.name;el('idf-ds').textContent=it.desc;
+  if(it.img){el('idf-im').src=it.img;el('idf-im').style.display='block';el('idf-em').style.display='none';}
+  else{el('idf-im').style.display='none';el('idf-em').textContent=catIcon(it.cat);el('idf-em').style.display='block';}
+  el('idf-addons').innerHTML=(it.addons||[]).map(gid=>{
+    const g=D.addons.find(a=>a.id===gid);if(!g)return'';
+    return`<div style="margin-bottom:16px"><div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text2);margin-bottom:8px">${g.name}${g.req?' <span style="color:var(--danger)">*</span>':''}</div>
+    ${g.opts.map((opt,i)=>`<div class="ao${g.type==='multi'?' sq':''}" id="ao-${gid}-${i}" onclick="selAd('${gid}',${i},'${g.type}')">
+      <div class="ao-l"><div class="ao-ck"></div><span style="font-size:13px">${opt.n}</span></div>
+      ${opt.p>0?`<span class="ao-p">+${fmt(opt.p)}</span>`:`<span style="font-size:11px;color:var(--text3)">Incl.</span>`}
+    </div>`).join('')}</div>`;
+  }).join('');
+  updIP();openM('m-item');
+}
+function selAd(gid,idx,type){
+  if(type==='single'){mAd[gid]=[idx];document.querySelectorAll(`[id^="ao-${gid}-"]`).forEach(e=>e.classList.remove('sel'));}
+  else{if(!mAd[gid])mAd[gid]=[];const p=mAd[gid].indexOf(idx);p>-1?mAd[gid].splice(p,1):mAd[gid].push(idx);el(`ao-${gid}-${idx}`)?.classList.toggle('sel');updIP();return;}
+  el(`ao-${gid}-${idx}`)?.classList.add('sel');updIP();
+}
+function chQ(d){mQty=Math.max(1,mQty+d);el('idf-q').textContent=mQty;updIP()}
+function adT(){let t=0;Object.entries(mAd).forEach(([gid,idxs])=>{const g=D.addons.find(a=>a.id===gid);if(g)idxs.forEach(i=>{t+=g.opts[i]?.p||0})});return t}
+function updIP(){if(!mItem)return;const b=parseFloat(mItem.price),tot=(b+adT())*mQty;el('idf-pr').textContent=fmt(b+adT());el('idf-tot').textContent=fmt(tot)}
+function addToCart(){
+  if(!mItem)return;
+  for(const gid of (mItem.addons||[])){const g=D.addons.find(a=>a.id===gid);if(g&&g.req&&(!mAd[gid]||!mAd[gid].length)){toast('Please select '+g.name,'e');return}}
+  const labels=[],ep=adT();
+  Object.entries(mAd).forEach(([gid,idxs])=>{const g=D.addons.find(a=>a.id===gid);if(g)idxs.forEach(i=>labels.push(g.opts[i]?.n))});
+  cart.push({id:uid(),itemId:mItem.id,name:mItem.name,img:mItem.img,emoji:catIcon(mItem.cat),price:parseFloat(mItem.price)+ep,qty:mQty,addons:labels});
+  closeM('m-item');updCartUI();toast(mItem.name+' added 🎉','s');
+}
+
+// ═══════ CART ═══════
+function openCart(){el('cart').classList.add('open');el('cart-ov').classList.add('open')}
+function closeCart(){el('cart').classList.remove('open');el('cart-ov').classList.remove('open')}
+function updCartUI(){
+  const cnt=cart.reduce((s,i)=>s+i.qty,0);el('fab-cnt').textContent=cnt;
+  if(!cart.length){el('cart-body').innerHTML='<div class="c-empty"><span>🛒</span>Cart is empty</div>';el('c-rows').innerHTML='';return}
+  el('cart-body').innerHTML=cart.map((ci,idx)=>`
+    <div class="ci">
+      <div class="ci-img">${ci.img?`<img src="${ci.img}" alt="">`:ci.emoji}</div>
+      <div class="ci-info">
+        <div class="ci-n">${ci.name}</div>
+        ${ci.addons.length?`<div class="ci-a">${ci.addons.join(', ')}</div>`:''}
+        <div class="ci-q">
+          <button class="cqb" onclick="cQ(${idx},-1)">−</button>
+          <span style="font-size:13px;font-weight:700">${ci.qty}</span>
+          <button class="cqb" onclick="cQ(${idx},1)">+</button>
+          <button class="cqb" style="margin-left:4px;color:var(--danger)" onclick="cRm(${idx})">✕</button>
+        </div>
+      </div>
+      <div class="ci-p">${fmt(ci.price*ci.qty)}</div>
+    </div>`).join('');
+  const sub=cart.reduce((s,i)=>s+i.price*i.qty,0);
+  el('c-rows').innerHTML=`<div class="c-row"><span>Subtotal</span><span>${fmt(sub)}</span></div><div class="c-row tot"><span>Total</span><span>${fmt(sub)}</span></div>`;
+}
+function cQ(idx,d){cart[idx].qty=Math.max(1,cart[idx].qty+d);updCartUI()}
+function cRm(idx){cart.splice(idx,1);updCartUI()}
+async function placeOrder(){
+  if(!cart.length){toast('Add items first','e');return}
+  const notes=v('c-notes'),sub=cart.reduce((s,i)=>s+i.price*i.qty,0);
+  const order={id:uid(),time:new Date().toLocaleTimeString(),date:new Date().toLocaleDateString(),table:tbl||'Walk-in',items:[...cart],notes,total:sub,status:'New'};
+  D.orders.unshift(order);saveLocal();
+  await fbSave('orders',D.orders);
+  const msg=`🛒 *New Order — Table ${order.table}*\n⏰ ${order.time}\n\n${cart.map(i=>`• ${i.qty}× ${i.name}${i.addons.length?' ('+i.addons.join(', ')+')':''} — ${fmt(i.price*i.qty)}`).join('\n')}${notes?'\n\n📝 '+notes:''}\n\n*Total: ${fmt(sub)}*`;
+  sendTg('order',msg);cart=[];updCartUI();closeCart();renderOrders();buildDash();
+  const nc=D.orders.filter(o=>o.status==='New').length;el('ob').textContent=nc;el('ob').classList.toggle('show',nc>0);
+  toast('Order placed! Preparing soon 🎉','s');
+}
+function callWaiter(){sendTg('order',`🔔 *Waiter Called!*\nTable ${tbl||'?'} needs assistance.\n⏰ ${new Date().toLocaleTimeString()}`);toast('Waiter notified 🔔','s')}
+
+// ═══════ ORDERS ═══════
+function renderOrders(){
+  const rows=D.orders.filter(o=>oFlt==='all'||o.status===oFlt);
+  el('o-tbody').innerHTML=rows.length?rows.map(o=>`
+    <tr>
+      <td>${o.time}<br><span style="font-size:11px;color:var(--text2)">${o.date}</span></td>
+      <td><strong>${o.table}</strong></td>
+      <td style="font-size:12px;max-width:220px">${o.items.map(i=>`${i.qty}× ${i.name}`).join(', ')}</td>
+      <td style="font-size:12px;color:var(--text2);max-width:140px">${o.notes||'—'}</td>
+      <td><strong>${fmt(o.total)}</strong></td>
+      <td><span class="badge ${o.status==='New'?'ors-new':o.status==='Preparing'?'ors-prep':'ors-done'}">${o.status}</span></td>
+      <td style="white-space:nowrap">
+        ${o.status==='New'?`<button class="btn btn-xs btn-outline" onclick="updOrd('${o.id}','Preparing')">Preparing</button>`:''}
+        ${o.status==='Preparing'?`<button class="btn btn-xs btn-success" onclick="updOrd('${o.id}','Done')">Done</button>`:''}
+      </td>
+    </tr>`).join(''):'<tr><td colspan="7" style="text-align:center;color:var(--text3);padding:32px">No orders.</td></tr>';
+  const nc=D.orders.filter(o=>o.status==='New').length;el('ob').textContent=nc;el('ob').classList.toggle('show',nc>0);
+}
+function fOrders(f){oFlt=f;renderOrders()}
+async function updOrd(id,status){const o=D.orders.find(x=>x.id===id);if(o)o.status=status;saveLocal();await fbSave('orders',D.orders);renderOrders();buildDash()}
+
+// ═══════ TELEGRAM ═══════
+async function sendTg(bot,msg){
+  const t=D.tg,token=bot==='order'?t.ot:t.st,chat=bot==='order'?t.oc:t.sc;
+  if(!token||!chat)return;
+  try{await fetch(`https://api.telegram.org/bot${token}/sendMessage`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:chat,text:msg,parse_mode:'Markdown'})})}catch{}
+}
+async function testBot(bot){await sendTg(bot,bot==='order'?'✅ Orders bot connected!':'✅ Staff bot connected!');toast('Test sent','s')}
+function saveTg(){D.tg={ot:v('tg-ot'),oc:v('tg-oc'),st:v('tg-st'),sc:v('tg-sc')};saveLocal();fbSave('tg',D.tg);toast('Telegram saved','s')}
+function loadTg(){sv('tg-ot',D.tg.ot);sv('tg-oc',D.tg.oc);sv('tg-st',D.tg.st);sv('tg-sc',D.tg.sc)}
+
+// ═══════ ADMIN SECTIONS ═══════
+function aSection(id,btn){
+  document.querySelectorAll('.a-sec').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.a-nb').forEach(b=>b.classList.remove('active'));
+  el('as-'+id)?.classList.add('active');btn?.classList.add('active');
+  if(id==='qr')renderQR();if(id==='staff')buildStaffAdm();
+}
+function iTab(id,btn){
+  const p=btn.closest('.a-sec')||btn.closest('.a-ct');
+  p?.querySelectorAll('.itab').forEach(t=>t.classList.remove('active'));
+  p?.querySelectorAll('.ipane').forEach(x=>x.classList.remove('active'));
+  btn.classList.add('active');el('ip-'+id)?.classList.add('active');
+}
+
+// ═══════ DASHBOARD ═══════
+function buildDash(){
+  const today=new Date().toLocaleDateString();
+  const tod=D.orders.filter(o=>o.date===today),todRev=tod.reduce((s,o)=>s+o.total,0);
+  const nc=D.orders.filter(o=>o.status==='New').length;
+  el('dash-stats').innerHTML=`
+    <div class="sc"><div class="sc-l">Items</div><div class="sc-v">${D.items.length}</div></div>
+    <div class="sc"><div class="sc-l">New Orders</div><div class="sc-v">${nc}</div><div class="sc-s">Awaiting</div></div>
+    <div class="sc"><div class="sc-l">Today Revenue</div><div class="sc-v">${fmt(todRev)}</div></div>
+    <div class="sc"><div class="sc-l">Staff</div><div class="sc-v">${D.staff.length}</div></div>
+    <div class="sc"><div class="sc-l">Tables</div><div class="sc-v">${D.tables.length}</div></div>`;
+  el('dash-orders').innerHTML=D.orders.length?D.orders.slice(0,6).map(o=>`
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 20px;border-bottom:1px solid var(--border)">
+      <div style="display:flex;align-items:center;gap:12px"><span class="badge ${o.status==='New'?'ors-new':o.status==='Preparing'?'ors-prep':'ors-done'}">${o.status}</span>
+      <div><strong style="font-size:13px">Table ${o.table}</strong> <span style="font-size:12px;color:var(--text2)">${o.items.map(i=>`${i.qty}× ${i.name}`).join(', ')}</span></div></div>
+      <strong style="font-size:13px;color:var(--accent2)">${fmt(o.total)}</strong>
+    </div>`).join(''):'<p style="color:var(--text3);font-size:13px;padding:20px">No orders yet.</p>';
+}
+
+// ═══════ MENU ADMIN ═══════
+function buildItemsTb(){
+  el('items-tb').innerHTML=D.items.map(it=>`
+    <tr>
+      <td><div class="dt-th">${it.img?`<img src="${it.img}" alt="">`:catIcon(it.cat)}</div></td>
+      <td><strong>${it.name}</strong><div style="font-size:11px;color:var(--text2);margin-top:2px">${(it.desc||'').substring(0,40)}…</div></td>
+      <td>${D.cats.find(c=>c.id===it.cat)?.name||'—'}</td>
+      <td>${fmt(it.price)}</td>
+      <td><span class="badge ${it.avail?'bg':'br'}">${it.avail?'Active':'Hidden'}</span></td>
+      <td><div style="display:flex;gap:6px"><button class="btn-icon" onclick="openItemM('${it.id}')">✏️</button><button class="btn-icon d" onclick="delItem('${it.id}')">🗑</button></div></td>
+    </tr>`).join('');
+}
+function buildCatsTb(){
+  el('cats-tb').innerHTML=D.cats.map(c=>`
+    <tr>
+      <td style="font-size:22px">${c.icon||'📁'}</td>
+      <td><strong>${c.name}</strong></td>
+      <td>${D.items.filter(i=>i.cat===c.id).length} items</td>
+      <td><div style="display:flex;gap:6px"><button class="btn-icon" onclick="openCatM('${c.id}')">✏️</button><button class="btn-icon d" onclick="delCat('${c.id}')">🗑</button></div></td>
+    </tr>`).join('');
+}
+function buildAddonsList(){
+  el('addons-list').innerHTML=D.addons.map(g=>`
+    <div class="adc">
+      <div class="adc-hd">
+        <div><strong style="font-size:14px">${g.name}</strong> <span class="badge ${g.req?'br':'bgr'}" style="margin-left:6px">${g.req?'Required':'Optional'}</span> <span class="badge bb" style="margin-left:4px">${g.type}</span></div>
+        <div style="display:flex;gap:6px"><button class="btn-icon" onclick="openAddonM('${g.id}')">✏️</button><button class="btn-icon d" onclick="delAddon('${g.id}')">🗑</button></div>
+      </div>
+      <div class="ad-pills">${g.opts.map(o=>`<span class="badge bw">${o.n}${o.p>0?' +'+o.p.toFixed(2):''}</span>`).join('')}</div>
+    </div>`).join('');
+}
+
+// ITEM CRUD
+function openItemM(id=null){
+  const it=id?D.items.find(i=>i.id===id):null;
+  el('ei-ttl').textContent=it?'Edit Item':'Add Item';sv('ei-id',id||'');sv('ei-nm',it?.name);sv('ei-pr',it?.price);sv('ei-ds',it?.desc);sv('ei-av',it?it.avail:'1');el('ei-img-p').style.display='none';
+  el('ei-cat').innerHTML=D.cats.map(c=>`<option value="${c.id}"${it?.cat===c.id?' selected':''}>${c.name}</option>`).join('');
+  el('ei-addons').innerHTML=D.addons.map(g=>`<label style="display:flex;align-items:center;gap:6px;padding:5px 11px;border:1.5px solid var(--border);border-radius:7px;font-size:12px;cursor:pointer;font-family:var(--fn)"><input type="checkbox" value="${g.id}"${it?.addons?.includes(g.id)?' checked':''} style="width:auto"> ${g.name}</label>`).join('');
+  openM('m-ei');
+}
+function prevEI(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>{el('ei-img-p').src=ev.target.result;el('ei-img-p').style.display='block'};r.readAsDataURL(f)}
+async function saveItem(){
+  const id=v('ei-id'),selA=[...document.querySelectorAll('#ei-addons input:checked')].map(i=>i.value);
+  const imgF=el('ei-img').files[0];
+  const doSave=async imgData=>{
+    const d={id:id||uid(),name:v('ei-nm'),cat:v('ei-cat'),price:parseFloat(v('ei-pr'))||0,desc:v('ei-ds'),img:imgData||(id?D.items.find(i=>i.id===id)?.img||'':''),addons:selA,avail:parseInt(v('ei-av'))};
+    if(id){const i=D.items.findIndex(x=>x.id===id);D.items[i]=d}else D.items.push(d);
+    saveLocal();await fbSave('items',D.items);buildItemsTb();renderMenu();closeM('m-ei');toast('Item saved','s');
+  };
+  if(imgF){const r=new FileReader();r.onload=ev=>doSave(ev.target.result);r.readAsDataURL(imgF)}else doSave(null);
+}
+async function delItem(id){if(!confirm('Delete item?'))return;D.items=D.items.filter(i=>i.id!==id);saveLocal();await fbSave('items',D.items);buildItemsTb();renderMenu()}
+
+// CAT CRUD
+function openCatM(id=null){const c=id?D.cats.find(x=>x.id===id):null;sv('cm-id',id||'');sv('cm-nm',c?.name);sv('cm-ic',c?.icon);openM('m-cat')}
+async function saveCat(){const id=v('cm-id'),d={id:id||uid(),name:v('cm-nm'),icon:v('cm-ic')};if(id){const i=D.cats.findIndex(c=>c.id===id);D.cats[i]=d}else D.cats.push(d);saveLocal();await fbSave('cats',D.cats);buildCatsTb();renderMenu();closeM('m-cat');toast('Category saved','s')}
+async function delCat(id){if(!confirm('Delete?'))return;D.cats=D.cats.filter(c=>c.id!==id);saveLocal();await fbSave('cats',D.cats);buildCatsTb();renderMenu()}
+
+// ADDON CRUD
+function openAddonM(id=null){
+  const g=id?D.addons.find(x=>x.id===id):null;sv('ag-id',id||'');sv('ag-nm',g?.name);sv('ag-tp',g?.type||'single');sv('ag-rq',g?.req?'1':'0');
+  agOpts=g?g.opts.map(o=>({...o})):[];renderAgOpts();openM('m-ag');
+}
+function renderAgOpts(){el('ag-opts').innerHTML=agOpts.map((o,i)=>`<div style="display:flex;gap:8px;margin-bottom:7px"><input value="${o.n||''}" placeholder="Option name" oninput="agOpts[${i}].n=this.value" style="flex:2"><input type="number" value="${o.p||0}" placeholder="0.00" step="0.01" oninput="agOpts[${i}].p=parseFloat(this.value)||0" style="flex:1;max-width:90px"><button class="btn-icon d" onclick="agOpts.splice(${i},1);renderAgOpts()">✕</button></div>`).join('')}
+function addAgOpt(){agOpts.push({n:'',p:0});renderAgOpts()}
+async function saveAddon(){const id=v('ag-id'),d={id:id||uid(),name:v('ag-nm'),type:v('ag-tp'),req:parseInt(v('ag-rq')),opts:agOpts};if(id){const i=D.addons.findIndex(g=>g.id===id);D.addons[i]=d}else D.addons.push(d);saveLocal();await fbSave('addons',D.addons);buildAddonsList();closeM('m-ag');toast('Add-on saved','s')}
+async function delAddon(id){if(!confirm('Delete?'))return;D.addons=D.addons.filter(g=>g.id!==id);saveLocal();await fbSave('addons',D.addons);buildAddonsList()}
+
+// ═══════ QR ═══════
+function renderQR(){
+  const g=el('qr-grid');if(!g)return;
+  const dark=v('qr-dark')||'#2c2c28',light=v('qr-light')||'#ffffff';
+  g.innerHTML=D.tables.map(t=>`
+    <div class="qr-card">
+      <div id="qrc-${t.id}" style="margin:0 auto;width:fit-content"></div>
+      <div class="qr-lbl">${t.name}</div>
+      <div class="qr-url">${location.href.split('?')[0]}?table=${encodeURIComponent(t.name)}</div>
+      <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap">
+        <button class="btn btn-outline btn-xs" onclick="renameT('${t.id}')">✏ Rename</button>
+        <button class="btn btn-primary btn-xs" onclick="dlQR('${t.id}','${t.name}')">⬇ Save PNG</button>
+        <button class="btn-icon d btn-xs" style="width:auto;padding:4px 10px" onclick="delTable('${t.id}')">🗑</button>
+      </div>
+    </div>`).join('');
+  setTimeout(()=>D.tables.forEach(t=>{
+    const c=el('qrc-'+t.id);if(!c)return;c.innerHTML='';
+    try{new QRCode(c,{text:location.href.split('?')[0]+'?table='+encodeURIComponent(t.name),width:150,height:150,colorDark:dark,colorLight:light,correctLevel:QRCode.CorrectLevel.M})}catch{}
+  }),120);
+}
+async function addTable(){const n=prompt('Table name:');if(!n)return;D.tables.push({id:uid(),name:n});saveLocal();await fbSave('tables',D.tables);renderQR();toast('Table added','s')}
+async function renameT(id){const t=D.tables.find(x=>x.id===id),n=prompt('Rename:',t?.name||'');if(!n)return;t.name=n;saveLocal();await fbSave('tables',D.tables);renderQR()}
+async function delTable(id){if(!confirm('Delete?'))return;D.tables=D.tables.filter(t=>t.id!==id);saveLocal();await fbSave('tables',D.tables);renderQR()}
+function dlQR(id,name){const c=document.querySelector(`#qrc-${id} canvas`);if(!c){toast('QR not ready','e');return}const a=document.createElement('a');a.href=c.toDataURL();a.download=name.replace(/\s+/g,'-')+'-QR.png';a.click()}
+
+// ═══════ SALARY CALCULATION ═══════
+function getShift(s){return D.shifts[s.shift||'A']||D.shifts.A}
+function minToH(m){return(m/60).toFixed(1)}
+
+function calcWorked(s){return(s.att||[]).filter(a=>a.type==='in').length}
+
+function calcLateDeduct(s){
+  let total=0,count=0;
+  const shift=getShift(s);
+  const[sh,sm]=shift.start.split(':').map(Number);
+  const rules=D.lateRules||DEF_LATE_RULES;
+  (s.att||[]).filter(a=>a.type==='in').forEach(a=>{
+    if(!a.rawTime)return;
+    const[ah,am]=a.rawTime.split(':').map(Number);
+    const diffMin=(ah*60+am)-(sh*60+sm);
+    if(diffMin<=0)return;// on time or early
+    for(const r of rules){
+      if(diffMin>r.from&&diffMin<=r.to){total+=r.deduct;count++;break}
+    }
+  });
+  return{deduct:total,count};
+}
+
+function calcOT(s){
+  const shift=getShift(s);
+  const[eh,em]=shift.end.split(':').map(Number);const endMin=eh*60+em;
+  const grace=parseInt(D.otGrace)||15;let otMins=0;
+  const ins=(s.att||[]).filter(a=>a.type==='in');
+  ins.forEach(inn=>{
+    const out=(s.att||[]).find(a=>a.type==='out'&&a.date===inn.date);
+    if(!out||!out.rawTime)return;
+    const[oh,om]=out.rawTime.split(':').map(Number);const outMin=oh*60+om;
+    const over=outMin-endMin-grace;
+    if(over>0)otMins+=over;
+  });
+  return{hours:otMins/60,pay:(otMins/60)*(s.otRate||D.otRate||3)};
+}
+
+function calcSalary(s){
+  const worked=calcWorked(s);
+  const base=worked*(s.wage||0);
+  const {deduct,count:lateCount}=calcLateDeduct(s);
+  const{hours:otH,pay:otPay}=calcOT(s);
+  return{worked,base,deduct,lateCount,otH,otPay,net:base+otPay-deduct};
+}
+
+// ═══════ STAFF ADMIN ═══════
+function buildStaffAdm(){
+  // pending leaves
+  const allPending=[];
+  D.staff.forEach(s=>(s.leaves||[]).filter(l=>l.status==='Pending').forEach(l=>allPending.push({s,l})));
+  if(allPending.length){
+    el('pending-leaves-alert').style.display='block';
+    el('pending-leaves-list').innerHTML=allPending.map(({s,l})=>`
+      <div style="display:flex;align-items:center;justify-content:space-between;background:#fff;padding:10px 14px;border-radius:var(--rs);border:1px solid var(--border)">
+        <div><strong>${s.name}</strong> — ${l.type} on ${l.date}<br><span style="font-size:11px;color:var(--text2)">${l.reason}</span></div>
+        <div style="display:flex;gap:6px">
+          <button class="btn btn-xs btn-success" onclick="actLeave('${s.id}','${l.id}','Approved')">✓ Approve</button>
+          <button class="btn btn-xs btn-danger" onclick="actLeave('${s.id}','${l.id}','Rejected')">✗ Reject</button>
+        </div>
+      </div>`).join('');
+  }else{el('pending-leaves-alert').style.display='none'}
+
+  el('staff-adm-list').innerHTML=D.staff.map(s=>{
+    const sal=calcSalary(s),sh=getShift(s);
+    return`<div class="sadc">
+      <div class="sadc-hd">
+        <div>
+          <div style="font-weight:700;font-size:15px">${s.name}</div>
+          <div style="font-size:12px;color:var(--text2);margin-top:2px">@${s.username} · <span class="badge r-${s.role}">${s.role}</span> · <span class="badge ${s.shift==='B'?'shift-b':'shift-a'}">${sh.name}</span> · ${sh.start}–${sh.end} · ${fmt(s.wage||0)}/day</div>
+        </div>
+        <div style="display:flex;gap:6px">
+          <button class="btn-icon" onclick="openStaffM('${s.id}')">✏️</button>
+          <button class="btn-icon d" onclick="delStaff('${s.id}')">🗑</button>
+        </div>
+      </div>
+      <div class="sadc-stats">
+        <div class="sadc-stat"><div class="sadc-sv">${sal.worked}</div><div class="sadc-sl">Days Worked</div></div>
+        <div class="sadc-stat"><div class="sadc-sv">${sal.lateCount}</div><div class="sadc-sl">Late Check-ins</div></div>
+        <div class="sadc-stat"><div class="sadc-sv">${sal.otH.toFixed(1)}h</div><div class="sadc-sl">Overtime</div></div>
+        <div class="sadc-stat"><div class="sadc-sv" style="color:var(--danger)">-${fmt(sal.deduct)}</div><div class="sadc-sl">Deductions</div></div>
+        <div class="sadc-stat"><div class="sadc-sv" style="color:var(--success)">${fmt(sal.net)}</div><div class="sadc-sl">Net Salary</div></div>
+      </div>
+      ${(s.leaves||[]).length?`<div style="padding:12px 16px;border-top:1px solid var(--border)">
+        <p style="font-size:12px;font-weight:700;margin-bottom:8px">Leave Requests</p>
+        ${s.leaves.map(l=>`<div class="leave-row"><div><strong>${l.date}</strong> — ${l.type}<div style="font-size:11px;color:var(--text2)">${l.reason}</div></div><div style="display:flex;align-items:center;gap:8px"><span class="badge ${l.status==='Approved'?'bg':l.status==='Rejected'?'br':'bw'}">${l.status}</span>${l.status==='Pending'?`<button class="btn btn-xs btn-success" onclick="actLeave('${s.id}','${l.id}','Approved')">✓</button><button class="btn btn-xs btn-danger" onclick="actLeave('${s.id}','${l.id}','Rejected')">✗</button>`:''}</div></div>`).join('')}
+      </div>`:''}
+    </div>`;
+  }).join('')||'<p style="color:var(--text3);font-size:13px">No staff added yet.</p>';
+}
+
+function openStaffM(id=null){
+  const s=id?D.staff.find(x=>x.id===id):null;
+  el('sm-ttl').textContent=s?'Edit Staff':'Add Staff';sv('sm-id',id||'');sv('sm-nm',s?.name);sv('sm-un',s?.username);sv('sm-pw','');sv('sm-rl',s?.role||'staff');sv('sm-wg',s?.wage);sv('sm-sh',s?.shift||'A');sv('sm-ot',s?.otRate);
+  // update shift options from current config
+  el('sm-sh').innerHTML=`<option value="A">${D.shifts.A?.name||'Shift A'}</option><option value="B">${D.shifts.B?.name||'Shift B'}</option>`;
+  if(s?.shift)sv('sm-sh',s.shift);
+  el('sm-sched').innerHTML=DAYS.map(d=>`
+    <div style="text-align:center">
+      <div style="font-size:10px;color:var(--text2);font-weight:600;margin-bottom:4px">${d}</div>
+      <select style="width:100%;padding:5px 3px;font-size:11px;text-align:center" id="sch-${d}">
+        <option value="work"${s?.sched?.[d]==='work'?' selected':''}>Work</option>
+        <option value="off"${(!s||s.sched?.[d]==='off')?' selected':''}>Off</option>
+        <option value="leave"${s?.sched?.[d]==='leave'?' selected':''}>Leave</option>
+      </select>
+    </div>`).join('');
+  openM('m-staff');
+}
+async function saveStaff(){
+  const id=v('sm-id'),pw=v('sm-pw'),sched=Object.fromEntries(DAYS.map(d=>[d,v('sch-'+d)||'off']));
+  if(id){
+    const s=D.staff.find(x=>x.id===id);
+    Object.assign(s,{name:v('sm-nm'),username:v('sm-un'),role:v('sm-rl'),wage:parseFloat(v('sm-wg'))||0,shift:v('sm-sh'),otRate:parseFloat(v('sm-ot'))||0,sched});
+    if(pw)s.password=pw;
+  }else{
+    D.staff.push({id:uid(),name:v('sm-nm'),username:v('sm-un'),password:pw,role:v('sm-rl'),wage:parseFloat(v('sm-wg'))||0,shift:v('sm-sh')||'A',otRate:parseFloat(v('sm-ot'))||0,att:[],leaves:[],sched});
+  }
+  saveLocal();await fbSave('staff',D.staff);buildStaffAdm();closeM('m-staff');toast('Staff saved','s');
+}
+async function delStaff(id){if(!confirm('Delete staff?'))return;D.staff=D.staff.filter(s=>s.id!==id);saveLocal();await fbSave('staff',D.staff);buildStaffAdm()}
+async function actLeave(staffId,leaveId,status){
+  const s=D.staff.find(x=>x.id===staffId),l=s?.leaves?.find(x=>x.id===leaveId);
+  if(l){l.status=status;}
+  saveLocal();await fbSave('staff',D.staff);buildStaffAdm();toast('Leave '+status.toLowerCase(),'s');
+  if(s)sendTg('staff',`📋 *Leave ${status}*\n${s.name}'s leave request on ${l?.date} has been ${status.toLowerCase()}.`);
+}
+
+// ═══════ USERS ═══════
+function buildUsersTb(){
+  el('users-tb').innerHTML=D.users.map(u=>`
+    <tr>
+      <td><strong>${u.name}</strong></td>
+      <td style="color:var(--text2)">@${u.username}</td>
+      <td><span class="badge r-${u.role}">${u.role}</span></td>
+      <td><div style="display:flex;gap:6px"><button class="btn-icon" onclick="openUserM('${u.id}')">✏️</button><button class="btn-icon d" onclick="delUser('${u.id}')">🗑</button></div></td>
+    </tr>`).join('');
+}
+function openUserM(id=null){const u=id?D.users.find(x=>x.id===id):null;el('um-ttl').textContent=u?'Edit User':'Add User';sv('um-id',id||'');sv('um-nm',u?.name);sv('um-un',u?.username);sv('um-pw','');sv('um-rl',u?.role||'staff');openM('m-user')}
+async function saveUser(){const id=v('um-id'),pw=v('um-pw');if(id){const u=D.users.find(x=>x.id===id);Object.assign(u,{name:v('um-nm'),username:v('um-un'),role:v('um-rl')});if(pw)u.password=pw}else D.users.push({id:uid(),name:v('um-nm'),username:v('um-un'),password:pw,role:v('um-rl')});saveLocal();await fbSave('users',D.users);buildUsersTb();closeM('m-user');toast('User saved','s')}
+async function delUser(id){if(D.users.filter(u=>u.role==='admin').length<=1&&D.users.find(u=>u.id===id)?.role==='admin'){toast('Cannot delete last admin','e');return}if(!confirm('Delete?'))return;D.users=D.users.filter(u=>u.id!==id);saveLocal();await fbSave('users',D.users);buildUsersTb()}
+
+// ═══════ SETTINGS ═══════
+function fillSettings(){
+  const s=D.shop;sv('s-name',s.name);sv('s-tag',s.tagline);sv('s-days',s.days);sv('s-open',s.open);sv('s-close',s.close);sv('s-cur',s.cur);sv('s-lat',s.lat);sv('s-lng',s.lng);
+  if(s.logo){el('s-logo-p').src=s.logo;el('s-logo-p').style.display='block'}
+  sv('b-type',D.banner.type);sv('b-txt',D.banner.text);el('b-active').checked=D.banner.active;togBanner();
+}
+async function saveShop(){
+  const logo=v('s-logo-p')||D.shop.logo;
+  Object.assign(D.shop,{name:v('s-name'),tagline:v('s-tag'),days:v('s-days'),open:v('s-open')||'08:00',close:v('s-close')||'20:00',cur:v('s-cur')||'$'});
+  saveLocal();await fbSave('shop',D.shop);applyShop();updateHours();toast('Shop saved','s');
+}
+function prevLogo(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>{D.shop.logo=ev.target.result;el('s-logo-p').src=ev.target.result;el('s-logo-p').style.display='block';el('nl-img').src=ev.target.result;el('nl-img').classList.add('show');saveLocal();fbSave('shop',D.shop)};r.readAsDataURL(f)}
+function togBanner(){const t=v('b-type');el('b-txt-sec').style.display=t==='text'?'block':'none';el('b-img-sec').style.display=t==='image'?'block':'none'}
+function prevBanner(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>{D.banner.img=ev.target.result;el('b-img-p').src=ev.target.result;el('b-img-p').style.display='block'};r.readAsDataURL(f)}
+async function saveBanner(){D.banner={type:v('b-type'),text:v('b-txt'),img:D.banner.img||'',active:el('b-active').checked};saveLocal();await fbSave('banner',D.banner);applyBanner();toast('Banner saved','s')}
+function saveLoc(){D.shop.lat=v('s-lat');D.shop.lng=v('s-lng');saveLocal();fbSave('shop',D.shop);toast('Location saved','s');el('loc-prev').style.display='block';el('loc-prev').textContent=`📍 ${D.shop.lat}, ${D.shop.lng}`}
+function useMyLoc(){
+  if(!navigator.geolocation){toast('Geolocation not supported','e');return}
+  toast('Getting location…');
+  navigator.geolocation.getCurrentPosition(pos=>{
+    sv('s-lat',pos.coords.latitude.toFixed(7));sv('s-lng',pos.coords.longitude.toFixed(7));
+    el('loc-prev').style.display='block';
+    el('loc-prev').textContent=`📍 Lat: ${pos.coords.latitude.toFixed(7)}, Lng: ${pos.coords.longitude.toFixed(7)} (±${pos.coords.accuracy.toFixed(0)}m accuracy)`;
+    toast('Location captured!','s');
+  },()=>toast('Location denied','e'),{enableHighAccuracy:true});
+}
+
+// ═══════ SHIFTS ═══════
+function fillShifts(){
+  const sh=D.shifts||DEF_SHIFTS;
+  sv('sh-a-name',sh.A?.name||'Morning Shift');sv('sh-a-start',sh.A?.start||'07:00');sv('sh-a-end',sh.A?.end||'15:00');
+  sv('sh-b-name',sh.B?.name||'Evening Shift');sv('sh-b-start',sh.B?.start||'15:00');sv('sh-b-end',sh.B?.end||'23:00');
+  sv('ot-rate',D.otRate||3);sv('ot-grace',D.otGrace||15);
+  renderLateRules();
+}
+function renderLateRules(){
+  el('late-rules-list').innerHTML=(D.lateRules||DEF_LATE_RULES).map((r,i)=>`
+    <div style="display:flex;gap:8px;align-items:center;background:var(--badge-bg);padding:10px 14px;border-radius:var(--rs)">
+      <span style="font-size:12px;color:var(--text2);white-space:nowrap">From</span>
+      <input type="number" value="${r.from}" style="max-width:70px" oninput="D.lateRules[${i}].from=parseInt(this.value)||0" placeholder="0">
+      <span style="font-size:12px;color:var(--text2);white-space:nowrap">to</span>
+      <input type="number" value="${r.to===999?'∞':r.to}" style="max-width:70px" oninput="D.lateRules[${i}].to=parseInt(this.value)||999" placeholder="999">
+      <span style="font-size:12px;color:var(--text2);white-space:nowrap">min late → deduct</span>
+      <input type="number" value="${r.deduct}" step="0.01" style="max-width:80px" oninput="D.lateRules[${i}].deduct=parseFloat(this.value)||0" placeholder="0.00">
+      <span style="font-size:12px;color:var(--text2)">$</span>
+      <button class="btn-icon d btn-xs" style="width:auto;padding:4px 10px;flex-shrink:0" onclick="D.lateRules.splice(${i},1);renderLateRules()">✕</button>
+    </div>`).join('');
+}
+function addLateRule(){if(!D.lateRules)D.lateRules=[];D.lateRules.push({from:0,to:999,deduct:0});renderLateRules()}
+async function saveShifts(){
+  D.shifts={A:{name:v('sh-a-name'),start:v('sh-a-start'),end:v('sh-a-end')},B:{name:v('sh-b-name'),start:v('sh-b-start'),end:v('sh-b-end')}};
+  D.otRate=parseFloat(v('ot-rate'))||3;D.otGrace=parseInt(v('ot-grace'))||15;
+  saveLocal();await fbSave('shifts',D.shifts);await fbSave('lateRules',D.lateRules);await fbSave('otRate',D.otRate);await fbSave('otGrace',D.otGrace);
+  toast('Shift settings saved','s');buildStaffAdm();
+}
+
+// ═══════ COLORS ═══════
+function buildColorGrid(){
+  el('color-grid').innerHTML=Object.entries(CLR_LBL).map(([k,lbl])=>`
+    <div class="ci-c">
+      <div class="ci-sw"><input type="color" value="${D.colors[k]||'#ffffff'}" id="cp${k.replace(/-/g,'')}" oninput="liveClr('${k}',this.value)"></div>
+      <div class="ci-inf"><p>${lbl}</p><span id="cpv${k.replace(/-/g,'')}">${D.colors[k]}</span></div>
+    </div>`).join('');
+}
+function liveClr(k,val){document.documentElement.style.setProperty(k,val);D.colors[k]=val;const id='cpv'+k.replace(/-/g,'');if(el(id))el(id).textContent=val}
+async function saveColors(){saveLocal();await fbSave('colors',D.colors);toast('Colors saved','s')}
+function resetColors(){D.colors={...DEF_COLORS};saveLocal();fbSave('colors',D.colors);applyColors();buildColorGrid();toast('Colors reset')}
+
+// ═══════ STAFF PORTAL ═══════
+function sLogin(){
+  const u=v('sp-u'),pw=v('sp-p');
+  const s=D.staff.find(x=>x.username===u&&x.password===pw);
+  if(!s){toast('Invalid credentials','e');return}
+  cs=s;el('sp-login').style.display='none';el('sp-dash').style.display='block';
+  el('sp-welcome').textContent='Welcome, '+s.name+'!';
+  const sh=getShift(s);el('sp-meta').textContent=`${s.role} · ${sh.name} (${sh.start}–${sh.end}) · ${fmt(s.wage||0)}/day`;
+  calMonth=new Date();updSpStats();renderCalendar();renderAttLog();renderLeaves();
+}
+function sLogout(){cs=null;el('sp-login').style.display='block';el('sp-dash').style.display='none';sv('sp-u','');sv('sp-p','')}
+function refreshStaffData(){const fresh=D.staff.find(s=>s.id===cs?.id);if(fresh)cs=fresh;if(cs){updSpStats();renderCalendar();renderAttLog();renderLeaves();}}
+
+function updSpStats(){
+  if(!cs)return;
+  const sal=calcSalary(cs);
+  el('ss-days').textContent=sal.worked;el('ss-net').textContent=fmt(sal.net);
+  el('ss-ot').textContent=sal.otH.toFixed(1)+'h';el('ss-late').textContent=sal.lateCount;
+  el('ss-deduct').textContent=fmt(sal.deduct);el('ss-base').textContent=fmt(sal.base);
+}
+
+// ═══════ MONTH CALENDAR ═══════
+function calNav(dir){calMonth=new Date(calMonth.getFullYear(),calMonth.getMonth()+dir,1);renderCalendar()}
+function renderCalendar(){
+  if(!cs||!calMonth)return;
+  const year=calMonth.getFullYear(),month=calMonth.getMonth();
+  const mName=calMonth.toLocaleDateString('en',{month:'long',year:'numeric'});
+  el('cal-month-lbl').textContent=mName;
+
+  const first=new Date(year,month,1),last=new Date(year,month+1,0);
+  const startDow=(first.getDay()+6)%7;// Mon=0
+  const today=new Date();const todStr=today.toLocaleDateString();
+
+  // build day cells
+  const cells=[];
+  for(let i=0;i<startDow;i++)cells.push(null);
+  for(let d=1;d<=last.getDate();d++)cells.push(new Date(year,month,d));
+
+  const attByDate={};
+  (cs.att||[]).forEach(a=>{if(!attByDate[a.date])attByDate[a.date]={};attByDate[a.date][a.type]=(attByDate[a.date][a.type]||[]); attByDate[a.date][a.type].push(a)});
+
+  let html=`<div class="cal-grid">`;
+  ['M','T','W','T','F','S','S'].forEach(d=>html+=`<div class="cal-dhl">${d}</div>`);
+  cells.forEach(day=>{
+    if(!day){html+='<div></div>';return}
+    const dStr=day.toLocaleDateString();
+    const dow=DAYS[(day.getDay()+6)%7];
+    const schedStatus=cs.sched?.[dow]||'off';
+    const attData=attByDate[dStr];
+    const hasIn=attData?.in?.length>0,hasOut=attData?.out?.length>0;
+    const checkInRaw=attData?.in?.[0]?.rawTime;
+    const shift=getShift(cs);
+    const[sh,sm]=shift.start.split(':').map(Number);
+    let isLate=false;
+    if(checkInRaw){const[ah,am]=checkInRaw.split(':').map(Number);isLate=(ah*60+am)>(sh*60+sm+5);}
+    const isToday=dStr===todStr;
+    html+=`<div class="cal-day ${schedStatus}${isLate?' late-mark':''}${isToday?' today':''}">
+      <div class="dn">${day.getDate()}</div>
+      <div class="ds">${schedStatus==='work'?'Work':schedStatus==='leave'?'Leave':'Off'}</div>
+      ${hasIn?`<div class="ci-dot"></div>`:''}
+      ${hasIn?`<div style="font-size:9px;color:var(--text3);margin-top:2px">In ${attData.in[0].time}</div>`:''}
+      ${hasOut?`<div style="font-size:9px;color:var(--text3)">Out ${attData.out[0].time}</div>`:''}
+    </div>`;
+  });
+  html+='</div>';
+  el('cal-wrap').innerHTML=html;
+
+  // salary modal body
+  if(el('ms-ttl'))el('ms-ttl').textContent=mName+' Schedule';
+}
+
+function renderAttLog(){
+  if(!cs)return;
+  const log=(cs.att||[]).slice(-12).reverse();
+  el('sp-att').innerHTML=log.length?log.map(a=>`
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);font-size:13px">
+      <div style="display:flex;align-items:center;gap:10px"><span class="badge ${a.type==='in'?'bg':'bw'}">${a.type==='in'?'Check In':'Check Out'}</span><span>${a.time}</span></div>
+      <span style="color:var(--text2)">${a.date}</span>
+    </div>`).join(''):'<p style="color:var(--text3);font-size:13px;padding:12px 0">No entries.</p>';
+}
+function renderLeaves(){
+  if(!cs)return;
+  el('sp-leaves').innerHTML=(cs.leaves||[]).length?(cs.leaves||[]).map(l=>`
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);font-size:13px">
+      <div><strong>${l.date}</strong> — ${l.type}<div style="font-size:11px;color:var(--text2)">${l.reason}</div></div>
+      <span class="badge ${l.status==='Approved'?'bg':l.status==='Rejected'?'br':'bw'}">${l.status}</span>
+    </div>`).join(''):'<p style="color:var(--text3);font-size:13px;padding:12px 0">No requests.</p>';
+}
+
+// SCHEDULE MODAL (full month salary breakdown)
+function showStaffSchedModal(){
+  const sal=calcSalary(cs);const sh=getShift(cs);
+  el('ms-body').innerHTML=`
+    <div class="divider" style="margin-top:0"></div>
+    <p style="font-size:13px;font-weight:700;margin-bottom:12px">Shift: <span class="badge ${cs.shift==='B'?'shift-b':'shift-a'}">${sh.name}</span> · ${sh.start} – ${sh.end}</p>
+    <div style="display:grid;gap:8px;font-size:13px;margin-bottom:20px">
+      <div style="display:flex;justify-content:space-between"><span>Days worked × ${fmt(cs.wage||0)}/day</span><strong>${fmt(sal.base)}</strong></div>
+      <div style="display:flex;justify-content:space-between"><span>Overtime (${sal.otH.toFixed(1)}h × ${fmt(cs.otRate||D.otRate||3)}/hr)</span><strong style="color:var(--success)">+${fmt(sal.otPay)}</strong></div>
+      <div style="display:flex;justify-content:space-between"><span>Late deductions (${sal.lateCount} × avg)</span><strong style="color:var(--danger)">-${fmt(sal.deduct)}</strong></div>
+      <div style="display:flex;justify-content:space-between;border-top:1px solid var(--border);padding-top:10px;margin-top:4px"><strong>Net Estimated Salary</strong><strong style="font-size:16px;color:var(--accent2)">${fmt(sal.net)}</strong></div>
+    </div>
+    <div id="ms-cal" style="margin-top:0"></div>`;
+  // re-render calendar inside modal
+  const tmp=el('cal-wrap').innerHTML;if(el('ms-cal'))el('ms-cal').innerHTML=tmp;
+  openM('m-sched');
+}
+
+function staffCheckIn(){
+  if(!navigator.geolocation){toast('Geolocation not supported','e');return}
+  toast('Getting location…');
+  navigator.geolocation.getCurrentPosition(async pos=>{
+    const lat=parseFloat(D.shop.lat)||0,lng=parseFloat(D.shop.lng)||0;
+    if(!lat&&!lng){await doCheckIn(pos,null);return}
+    const dist=haversine(pos.coords.latitude,pos.coords.longitude,lat,lng);
+    if(dist<10||dist>30){toast(`Out of range (${dist.toFixed(0)}m). Must be 10–30m from shop.`,'e');return}
+    await doCheckIn(pos,dist);
+  },()=>toast('Location denied. Enable GPS to check in.','e'),{enableHighAccuracy:true});
+}
+async function doCheckIn(pos,dist){
+  const now=new Date(),rawT=now.toTimeString().split(' ')[0];
+  const entry={id:uid(),type:'in',time:now.toLocaleTimeString(),rawTime:rawT,date:now.toLocaleDateString()};
+  if(!cs.att)cs.att=[];cs.att.push(entry);
+  const si=D.staff.findIndex(s=>s.id===cs.id);if(si>-1)D.staff[si]=cs;
+  saveLocal();await fbSave('staff',D.staff);
+  updSpStats();renderCalendar();renderAttLog();
+  // calc late
+  const shift=getShift(cs);const[sh,sm]=shift.start.split(':').map(Number);
+  const[ah,am]=rawT.split(':').map(Number);const diffMin=(ah*60+am)-(sh*60+sm);
+  let lateMsg='';if(diffMin>5)lateMsg=` ⚠️ ${diffMin} min late`;
+  toast(dist?`Checked in ✅ (${dist.toFixed(0)}m)${lateMsg}`:`Checked in ✅${lateMsg}`,'s');
+  sendTg('staff',`📍 *Check In*\n${cs.name} · ${entry.time} · ${entry.date}${lateMsg?'\n'+lateMsg:''}${dist?'\nDistance: '+dist.toFixed(0)+'m':''}`);
+}
+async function staffCheckOut(){
+  const now=new Date(),rawT=now.toTimeString().split(' ')[0];
+  const entry={id:uid(),type:'out',time:now.toLocaleTimeString(),rawTime:rawT,date:now.toLocaleDateString()};
+  if(!cs.att)cs.att=[];cs.att.push(entry);
+  const si=D.staff.findIndex(s=>s.id===cs.id);if(si>-1)D.staff[si]=cs;
+  saveLocal();await fbSave('staff',D.staff);
+  updSpStats();renderCalendar();renderAttLog();
+  toast('Checked out 🚪','s');
+  sendTg('staff',`🚪 *Check Out*\n${cs.name} · ${entry.time} · ${entry.date}`);
+}
+async function submitLeave(){
+  const d=v('lv-d'),t=v('lv-t'),r=v('lv-r');
+  if(!d||!r){toast('Fill date and reason','e');return}
+  if(!cs.leaves)cs.leaves=[];
+  cs.leaves.push({id:uid(),date:d,type:t,reason:r,status:'Pending'});
+  const si=D.staff.findIndex(s=>s.id===cs.id);if(si>-1)D.staff[si]=cs;
+  saveLocal();await fbSave('staff',D.staff);
+  renderLeaves();closeM('m-leave');toast('Leave request submitted','s');
+  sendTg('staff',`📋 *Leave Request*\n${cs.name} requests ${t} on ${d}\nReason: ${r}`);
+}
+
+// ═══════ GEO ═══════
+function haversine(la1,lo1,la2,lo2){const R=6371000,d2r=Math.PI/180,dL=(la2-la1)*d2r,dl=(lo2-lo1)*d2r,a=Math.sin(dL/2)**2+Math.cos(la1*d2r)*Math.cos(la2*d2r)*Math.sin(dl/2)**2;return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a))}
+</script>
+</body>
+</html>
